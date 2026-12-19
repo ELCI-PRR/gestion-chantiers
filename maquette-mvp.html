@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Maquette du MVP chantiers</title>
-<meta name="claude:search" content="Maquette interactive d'une application de gestion de chantiers de gros œuvre : connexion par rôle (direction, conducteur de travaux, chef de chantier, administrateur), tableau de bord multi-chantiers, lots et phases, diagramme de Gantt avec enchaînements, planning des équipes à la demi-journée avec conflits, pointage hebdomadaire à valider et administration des modèles d'étapes. Interface à bandeau jaune chantier avec données fictives, proche d'un logiciel de suivi de travaux BTP.">
+<title>Maquette complète chantiers</title>
+<meta name="claude:search" content="Maquette interactive d'une application de gestion de chantiers de gros œuvre : connexion par rôle (direction, conducteur de travaux, chef de chantier, administrateur), tableau de bord multi-chantiers, lots et phases, diagramme de Gantt avec enchaînements, planning des équipes à la demi-journée avec conflits, pointage, journal de chantier, réserves, approvisionnement, suivi économique par lot, plan de charge et situations de travaux, plus un écran mobile pour les ouvriers. Interface à bandeau jaune chantier avec données fictives, proche d'un logiciel de suivi de travaux BTP.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -95,6 +95,33 @@ main{padding-block:28px 56px;display:grid;gap:20px}
 .gsv text{fill:var(--ink)}.gsv .m{fill:var(--mut)}
 .gsv [data-act]{cursor:pointer}
 #toast:not(.on){visibility:hidden}
+.phb{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--ink);color:var(--yel);margin-bottom:8px}
+.phone{max-width:440px;margin-inline:auto;display:grid;gap:12px}
+.job{display:grid;gap:8px;border-left:6px solid var(--c);padding-left:14px}
+.job h3{font-size:22px}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.days button{min-height:56px;border-radius:10px;border:1px solid var(--lin);background:var(--pan);cursor:pointer;display:grid;place-items:center;font-size:13px;line-height:1.2;padding:4px}
+.days button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.days i{display:block;width:8px;height:8px;border-radius:50%;margin-top:3px}
+.photo{display:inline-flex;align-items:center;justify-content:center;width:64px;height:48px;border-radius:8px;background:var(--soft);color:var(--mut)}
+.jr{display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--lin)}
+.jr:last-child{border-bottom:0}
+.jrh{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.frm{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
+.frm label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.frm input,.frm select{min-height:44px;border-radius:10px;border:1px solid var(--lin);background:var(--bg);padding:0 10px}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:130px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px}
+.track{position:relative;height:22px;background:var(--soft);border-radius:6px;overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;left:0;border-radius:6px}
+.track b{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.heat td{text-align:center;font-weight:600;font-size:13px}
+.heat tbody tr{cursor:default}.heat tbody tr:hover td{background:inherit}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pos{color:var(--grn);font-weight:700}.neg{color:var(--red);font-weight:700}
+.fin tbody tr{cursor:pointer}
+.kpis.k3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+@media(max-width:600px){.row{grid-template-columns:90px minmax(0,1fr) 70px}}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
 .legend span{display:inline-flex;gap:6px;align-items:center}
 </style>
@@ -251,12 +278,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 
 <div id="toast" role="status"></div>
 
-<footer><div class="wrap"><span>Maquette du MVP · données d'exemple fictives, enregistrées dans ce navigateur</span><button class="lnk" data-act="reset">Réinitialiser les données d'exemple</button></div></footer>
+<footer><div class="wrap"><span>Maquette complète, phases 1 à 5 · données d'exemple fictives, enregistrées dans ce navigateur</span><button class="lnk" data-act="reset">Réinitialiser les données d'exemple</button></div></footer>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const KEY='gc-demo-v2', RKEY='gc-demo-role', REF='2026-12-18';
+const KEY='gc-demo-v3', RKEY='gc-demo-role', REF='2026-12-18';
 const P=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const S=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const add=(s,n)=>{const d=P(s);d.setDate(d.getDate()+n);return S(d)};
@@ -287,7 +314,20 @@ const USERS=[
  {id:'u-ct1',n:'Paul Mercier',role:'conducteur',rl:'Conducteur de travaux',hint:'Pilote 3 chantiers, lit ceux de Marc'},
  {id:'u-ct2',n:'Marc Vidal',role:'conducteur',rl:'Conducteur de travaux',hint:'Pilote 2 chantiers, lit ceux de Paul'},
  {id:'karim',n:'Karim Benali',role:'chef',rl:'Chef de chantier',hint:'Voit ses 3 chantiers, valide le pointage'},
- {id:'u-adm',n:'Nadia Petit',role:'admin',rl:'Administratrice',hint:'Comptes, équipes, référentiels ; pas de pointage'}];
+ {id:'u-adm',n:'Nadia Petit',role:'admin',rl:'Administratrice',hint:'Comptes, équipes, référentiels ; pas de pointage'},
+ {id:'lucas',n:'Lucas Girard',role:'ouvrier',rl:'Maçon coffreur',hint:'Phase 2 : voit sa journée sur son téléphone, rien d’autre'}];
+const MAR={c1:1250000,c2:650000,c3:180000,c4:95000,c5:75000};
+const LOTP={'Installation et terrassement':.12,'Infrastructure':.33,'Superstructure':.47,'Réception':.08};
+const FAC={c1:1.04,c2:1.12,c3:.96,c4:1.02,c5:1};
+const MATS={inst:[['Location base vie','1 mois','Loxam',1450]],terr:[['Grave 0/31,5','140 t','Carrières de l’Ain',3360]],
+ fond:[['Acier HA façonné','2,4 t','Ain Armatures',4300],['Béton C25/30','22 m³','Béton Bresse',2640]],
+ res:[['Tubes PVC EU Ø125','90 ml','Matériaux Bresse',810]],dal:[['Béton C25/30 fibré','48 m³','Béton Bresse',6480],['Polyane 200 µm','600 m²','Matériaux Bresse',420]],
+ elev:[['Blocs béton B40 20×20×50','3 200 u','Matériaux Bresse',5120],['Mortier','2,5 t','Matériaux Bresse',600]],
+ plan:[['Poutrelles et hourdis','220 m²','Préfa Rhône-Alpes',7700],['Béton C25/30','18 m³','Béton Bresse',2160]],rec:[]};
+const ASL={a_commander:'À commander',commandee:'Commandée',livree:'Livrée'};
+const RSL={ouverte:'Ouverte',declaree:'Levée déclarée',validee:'Levée validée'};
+const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
+const keur=n=>(Math.round(n/100)/10).toLocaleString('fr-FR')+' k€';
 const EQ=[{id:'e1',n:'Équipe coffrage',chef:'julien',m:['julien','lucas','mehdi']},{id:'e2',n:'Équipe terrassement',chef:'thomas',m:['thomas','seb']},{id:'e3',n:'Équipe ferraillage',chef:'antoine',m:['antoine','hugo','kevin']}];
 const SST=[{id:'s1',n:'Bresse Étanchéité',sp:'Étanchéité des toitures-terrasses',siret:'812 345 678 00021'},{id:'s2',n:'Ain Armatures',sp:'Ferraillage façonné',siret:'504 987 321 00045'}];
 const PAL=['#0a5cff','#e6261f','#00a05a','#ff7a00','#0aa5a5','#c2185b','#6d4c41','#3949ab'];
@@ -348,15 +388,31 @@ function seed(){const ph=[],ta=[];CH.forEach((c,i)=>{const p=phasesFor(c);ph.pus
  fill(wPrev,'9999');fill(wCur,add(today,1));
  CH.forEach(c=>{pv[c.id+'|'+wPrev]={by:c.chef,at:add(wPrev,4)}});
  const k1=Object.keys(pt).find(k=>k.startsWith('c1|')&&k.split('|')[2]>=wCur);if(k1)pt[k1]=11;
- return{v:2,ch:CH.map(x=>({...x})),ph,ta,sal:SAL.map(s=>({...s,h:[...s.h]})),pt,pv,mod:{tpl:JSON.parse(JSON.stringify(TPL)),w:Object.fromEntries(Object.keys(PH).map(k=>[k,PH[k].w]))}}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===2)return s}catch(e){}return seed()}
+ return{v:3,...seed2(ph,ta,w0),ch:CH.map(x=>({...x})),ph,ta,sal:SAL.map(s=>({...s,h:[...s.h]})),pt,pv,mod:{tpl:JSON.parse(JSON.stringify(TPL)),w:Object.fromEntries(Object.keys(PH).map(k=>[k,PH[k].w]))}}}
+function seed2(ph,ta,w0){
+ const ap=[],jr=[],rs=[];let n=0;
+ ph.filter(p=>p.d>=add(today,-20)&&p.d<=add(today,45)).forEach(p=>(MATS[p.k]||[]).forEach(m=>{const b=add(p.d,-2);
+  const st=b<add(today,-5)?'livree':b<add(today,7)?'commandee':'a_commander';
+  ap.push({id:'a'+(++n),ch:p.ch,ph:p.id,mat:m[0],q:m[1],four:m[2],mt:m[3],besoin:b,st,liv:st==='a_commander'?'':b})}));
+ const lateOne=ap.find(a=>a.st==='commandee');if(lateOne){const p=ph.find(x=>x.id===lateOne.ph);lateOne.liv=add(p.d,3);lateOne.note='Fournisseur en rupture, livraison décalée'}
+ const MET=['Ensoleillé, 4 °C','Couvert, 7 °C','Pluie, 9 °C','Gel matinal, -2 °C','Couvert, 6 °C'];
+ const TXT=['Coulage réalisé, cure du béton en cours.','Arrêt 2 h pour pluie, reprise l’après-midi.','Livraison béton à 8 h, toupie à l’heure.','Visite du bureau de contrôle, pas de remarque.','Réception des aciers, contrôle des diamètres fait.','Nettoyage et repli du matériel en fin de journée.'];
+ ['c1','c2','c3','c4'].forEach((c,ci)=>{for(let i=1,k=0;k<5&&i<15;i++){const d=add(today,-i),wd=P(d).getDay();if(wd===0||wd===6)continue;
+  const eff=new Set(ta.filter(t=>t.ch===c&&t.d<=d&&d<=t.f).flatMap(t=>t.who)).size;
+  jr.push({id:'j'+c+k,ch:c,d,met:MET[(k+ci)%5],eff,txt:TXT[(k+ci*2)%6],ph:(k+ci)%3,by:c==='c3'||c==='c4'?'julien':'karim'});k++}});
+ const R0=[['c2','Superstructure','Classe 2, voile nord','Nid de cailloux en pied de voile, ragréage à prévoir','ouverte'],['c2','Superstructure','Préau, poteau P3','Épaufrure d’arête sur 30 cm','declaree'],
+  ['c2','Infrastructure','Classe 1','Planéité du dallage hors tolérance : 7 mm sous la règle de 2 m','ouverte'],['c1','Infrastructure','Bâtiment A, regard R4','Regard non calé à la cote finie','validee'],
+  ['c1','Infrastructure','Bâtiment A, gaine ventilation','Réservation décalée de 10 cm','ouverte'],['c3','Installation et terrassement','Plateforme, angle sud-est','Compactage insuffisant, essai à la plaque à refaire','declaree']];
+ R0.forEach((r,i)=>rs.push({id:'r'+i,ch:r[0],lot:r[1],loc:r[2],desc:r[3],st:r[4],ty:'interne',at:add(today,-3*i-2)}));
+ return{ap,jr,rs,stock:{c1:[['Blocs béton B40','640 u'],['Sacs de mortier','35'],['Treillis soudé ST25C','18 panneaux']],c2:[['Coffrages manuportables','40 m²'],['Étais tirant-poussant','60 u']],c3:[['Grave 0/31,5','25 t']],c4:[['Polyane 200 µm','120 m²']]}}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===3)return s}catch(e){}return seed()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
 
 let db=load();MOD=db.mod;const hist=[];
 const ui={sel:null,fch:'',fsa:'',q:'',wk:monday(workday(today)),fold:{},role:null,pch:'',pwk:monday(today),mty:'collectif'};
 try{ui.role=localStorage.getItem(RKEY)}catch(e){}
 const me=()=>USERS.find(u=>u.id===ui.role), R=()=>me()?.role;
-const vis=()=>R()==='chef'?db.ch.filter(c=>c.chef===ui.role):db.ch;
+const vis=()=>R()==='chef'?db.ch.filter(c=>c.chef===ui.role):R()==='ouvrier'?db.ch.filter(c=>db.ta.some(t=>t.ch===c.id&&t.who.includes(ui.role))):db.ch;
 const visIds=()=>new Set(vis().map(c=>c.id));
 const canManage=c=>['direction','admin'].includes(R())||(R()==='conducteur'&&c.cond===ui.role);
 const canPlan=c=>canManage(c)||(R()==='chef'&&c.chef===ui.role);
@@ -514,7 +570,7 @@ function vLogin(){return `<section class="wrap"><div class="login">
  <div><h1>Connexion</h1><p class="mut">Maquette : choisissez un compte de démonstration pour voir l'application avec les droits de ce rôle.</p></div>
  <form class="pan" onsubmit="return false"><label>Adresse e-mail<input type="email" placeholder="prenom.nom@entreprise.fr" autocomplete="off"></label><label>Mot de passe<input type="password" autocomplete="off"></label><button class="btn pri" type="button" data-act="nologin">Se connecter</button><button class="lnk" type="button" data-act="nologin" style="justify-self:start">Mot de passe oublié</button></form>
  <div class="pan"><h3>Comptes de démonstration</h3><div class="accs" style="margin-top:10px">${USERS.map(u=>`<button class="acc" data-act="login" data-id="${u.id}"><span class="avb s">${esc(ini(u.n))}</span><span><b>${esc(u.n)} · ${esc(u.rl)}</b><small>${esc(u.hint)}</small></span></button>`).join('')}</div>
- <p class="sample" style="margin-top:12px">Les ouvriers, intérimaires et sous-traitants n'ont pas de compte au MVP.</p></div></div></section>`}
+ <p class="sample" style="margin-top:12px">Au MVP, les ouvriers n'ont pas de compte. Le compte de Lucas montre l'écran prévu pour eux en phase 2. Intérimaires et sous-traitants restent sans compte.</p></div></div></section>`}
 
 const denied=m=>`<section class="wrap"><div class="pan"><h2>Accès réservé</h2><p class="mut" style="margin-top:8px">${m}</p></div></section>`;
 function ptRows(c,wk){const days=[0,1,2,3,4].map(i=>add(wk,i));const ids=new Set(db.ta.filter(t=>t.ch===c.id&&days.some(d=>t.d<=d&&d<=t.f)).flatMap(t=>t.who));
@@ -549,20 +605,113 @@ function vAdmin(){const r=R();if(!['admin','direction'].includes(r))return denie
  if(r==='direction')return `<section class="wrap head"><div><h1>Administration</h1><p class="mut">La direction gère les modèles d'étapes. Les comptes et les référentiels sont gérés par l'administrateur.</p></div></section>${models}`;
  return `<section class="wrap head"><div><h1>Administration</h1><p class="mut">Comptes, rôles et référentiels. L'administrateur ne valide rien et n'a pas accès aux pointages.</p></div><button class="btn pri" data-act="nologin">Inviter un utilisateur</button></section>
  <section class="wrap"><div class="pan adm"><h2>Comptes et rôles</h2><div class="scroll"><table class="stack"><thead><tr><th>Nom</th><th>Rôle</th><th>Compte</th></tr></thead><tbody>
- ${USERS.map(u=>`<tr><td><b>${esc(u.n)}</b></td><td>${esc(u.rl)}</td><td><span class="badge ok">Actif</span></td></tr>`).join('')}
+ ${USERS.map(u=>`<tr><td><b>${esc(u.n)}</b></td><td>${esc(u.rl)}</td><td>${u.role==='ouvrier'?'<span class="badge wait">Compte prévu en phase 2</span>':'<span class="badge ok">Actif</span>'}</td></tr>`).join('')}
  ${db.sal.filter(s=>!USERS.some(u=>u.id===s.id)).map(s=>`<tr><td><b>${esc(s.n)}</b></td><td>${s.ct==='interim'?'Intérimaire':'Ouvrier'} · ${esc(s.r)}</td><td><span class="mut sm">Fiche sans compte</span></td></tr>`).join('')}</tbody></table></div>
  <p class="sm mut">Un salarié a un seul rôle, le même sur tous ses chantiers.</p></div></section>${models}`}
 
+const phb=(n,l)=>`<span class="phb">Phase ${n} · ${l}</span><br>`;
+const chSel=(id,cur,list)=>`<label>Chantier<select id="${id}">${list.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`;
+
+/* Phase 2 : écran ouvrier */
+function vMoi(){const u=me(),s=salOf(u.id),has=x=>db.ta.some(t=>t.who.includes(u.id)&&t.st!=='fait'&&t.d<=x&&x<=t.f);let d0=workday(today);for(let i=0;i<14&&!has(d0);i++)d0=workday(add(d0,1));if(!has(d0))d0=workday(today);const d=ui.oday||d0,wk=[0,1,2,3,4].map(i=>add(monday(d),i));
+ const mine=x=>db.ta.filter(t=>t.who.includes(u.id)&&t.st!=='fait'&&t.d<=x&&x<=t.f);
+ const jobs=mine(d);
+ return `<section class="wrap"><div class="phone">
+ <div>${phb(2,'Terrain')}<h1>Bonjour ${esc(u.n.split(' ')[0])}</h1><p class="mut">${cap(P(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</p></div>
+ <div class="days">${wk.map(x=>{const j=mine(x);return `<button data-act="oday" data-d="${x}" class="${x===d?'on':''}">${cap(P(x).toLocaleDateString('fr-FR',{weekday:'short'}))}<br>${P(x).getDate()}${j.length?`<i style="background:${esc(chOf(j[0].ch)?.col)}"></i>`:''}</button>`}).join('')}</div>
+ ${jobs.length?jobs.map(t=>{const c=chOf(t.ch),p=db.ph.find(x=>x.id===t.ph),co=t.who.filter(w=>w!==u.id);return `<article class="pan job" style="--c:${esc(c.col)}">
+  <span class="sm mut">${t.cr&&t.cr!=='j'?CRL[t.cr]:'Journée'} · ${esc(p?.n||'')}</span><h3>${esc(t.t)}</h3>
+  <p><b>${esc(c.n)}</b><br><span class="mut">${esc(c.v)}</span></p>
+  ${t.note?`<p class="note">${esc(t.note)}</p>`:''}
+  <p class="sm">Avec : ${co.length?co.map(w=>esc(salOf(w)?.n)).join(', '):'seul'} · Chef de chantier : ${esc(nameOf(c.chef))}</p>
+  <label class="btn" style="display:inline-flex;align-items:center;justify-self:start">Ajouter une photo<input type="file" accept="image/*" data-photo hidden></label></article>`}).join(''):'<div class="pan"><p class="mut">Rien de planifié ce jour-là.</p></div>'}
+ <p class="sample">Lucas ne voit que son propre planning, sans les heures ni les autres salariés. L'avancement reste déclaré par le chef de chantier.</p>
+ </div></section>`}
+
+/* Phase 2 : journal de chantier */
+function vJournal(){const V=vis();if(!V.length)return denied('Aucun chantier.');const c=V.find(x=>x.id===ui.jch)||V[0];ui.jch=c.id;const ed=canPlan(c);
+ const l=db.jr.filter(j=>j.ch===c.id).sort((a,b)=>b.d.localeCompare(a.d));
+ return `<section class="wrap head"><div>${phb(2,'Terrain')}<h1>Journal de chantier</h1><p class="mut">Une entrée par jour : météo, effectif, événements, livraisons et photos. Sert de preuve en cas d'intempéries ou de litige.</p></div></section>
+ <section class="wrap filters">${chSel('j-ch',c.id,V)}</section>
+ ${ed?`<section class="wrap"><form class="pan frm" id="fj"><label>Date<input type="date" id="j-d" value="${workday(today)<=today?workday(today):today}"></label><label>Météo<select id="j-m"><option>Ensoleillé</option><option>Couvert</option><option>Pluie</option><option>Gel</option><option>Vent fort</option></select></label><label style="grid-column:1/-1">Événements du jour<input id="j-t" placeholder="Ex. coulage du plancher haut RDC, 18 m³"></label><button class="btn pri" type="submit">Ajouter au journal</button></form></section>`:''}
+ <section class="wrap"><div class="pan">${l.length?l.map(j=>`<div class="jr"><div class="jrh"><b>${cap(P(j.d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b><span class="chip">${esc(j.met)}</span><span class="chip">${j.eff} compagnon${j.eff>1?'s':''}</span><span class="sm mut">par ${esc(nameOf(j.by))}</span></div><p>${esc(j.txt)}</p>${j.ph?`<div class="hab">${Array.from({length:j.ph},()=>'<span class="photo" aria-label="Photo"><svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><rect x="1" y="3" width="24" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="11" r="4" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="0" width="10" height="4" rx="1" fill="currentColor"/></svg></span>').join('')}</div>`:''}</div>`).join(''):'<p class="mut">Aucune entrée.</p>'}</div></section>`}
+
+/* Phase 2 : réserves */
+function vReserves(){const VI=visIds(),V=vis(),r=R();const l=db.rs.filter(x=>VI.has(x.ch)&&(!ui.rch||x.ch===ui.rch)&&(!ui.rst||x.st===ui.rst));
+ const lots=[...new Set(Object.values(LOT))];
+ return `<section class="wrap head"><div>${phb(2,'Terrain')}<h1>Réserves</h1><p class="mut">Réserves internes et réserves de réception (OPR). Le chef de chantier déclare la levée, le conducteur la valide. Les réserves levées alimentent le DOE.</p></div></section>
+ <section class="wrap filters"><label>Chantier<select id="r-ch"><option value="">Tous</option>${V.map(c=>`<option value="${esc(c.id)}" ${ui.rch===c.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>
+ <label>Statut<select id="r-st"><option value="">Tous</option>${Object.keys(RSL).map(k=>`<option value="${k}" ${ui.rst===k?'selected':''}>${RSL[k]}</option>`).join('')}</select></label></section>
+ ${['chef','conducteur'].includes(r)?`<section class="wrap"><form class="pan frm" id="fr"><label>Chantier<select id="rn-ch">${V.filter(canPlan).map(c=>`<option value="${esc(c.id)}">${esc(c.sh)}</option>`).join('')}</select></label><label>Lot<select id="rn-lot">${lots.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label>Localisation<input id="rn-loc" placeholder="Ex. Bâtiment A, R+1, voile V3"></label><label>Type<select id="rn-ty"><option value="interne">Interne</option><option value="OPR">OPR (réception)</option></select></label><label style="grid-column:1/-1">Description<input id="rn-d" placeholder="Ex. Armatures apparentes en sous-face de dalle"></label><button class="btn pri" type="submit">Ouvrir une réserve</button></form></section>`:''}
+ <section class="wrap"><div class="pan scroll"><table class="stack"><thead><tr><th>Chantier</th><th>Lot</th><th>Localisation</th><th>Description</th><th>Statut</th><th>Action</th></tr></thead><tbody>
+ ${l.length?l.map(x=>{const c=chOf(x.ch),act=x.st==='ouverte'&&r==='chef'&&canPlan(c)?`<button class="btn" data-act="rlev" data-id="${x.id}">Déclarer levée</button>`:x.st==='declaree'&&r==='conducteur'&&canManage(c)?`<button class="btn pri" data-act="rval" data-id="${x.id}">Valider la levée</button>`:'';
+  return `<tr style="cursor:default"><td><span class="dot" style="background:${esc(c?.col)}"></span> ${esc(c?.sh)}</td><td>${esc(x.lot)}</td><td>${esc(x.loc)}</td><td>${esc(x.desc)}<br><span class="sm mut">${x.ty==='OPR'?'OPR':'Interne'} · ouverte le ${fr(x.at)}</span></td><td><span class="st ${x.st==='validee'?'st-fait':x.st==='declaree'?'st-cours':'st-bloque'}">${RSL[x.st]}</span></td><td>${act}</td></tr>`}).join(''):'<tr><td colspan="6" class="mut">Aucune réserve.</td></tr>'}</tbody></table></div></section>`}
+
+/* Phase 3 : approvisionnement */
+function vAppro(){const VI=visIds(),V=vis();const c=ui.ach&&VI.has(ui.ach)?chOf(ui.ach):null;
+ const l=db.ap.filter(a=>VI.has(a.ch)&&(!c||a.ch===c.id)).sort((a,b)=>a.besoin.localeCompare(b.besoin));
+ const pd=a=>db.ph.find(p=>p.id===a.ph);
+ const lateL=l.filter(a=>a.liv&&pd(a)&&a.liv>pd(a).d&&a.st!=='livree');
+ const soon=l.filter(a=>a.st==='commandee'&&a.liv>=today&&a.liv<=add(today,10));
+ const canBuy=['direction','conducteur'].includes(R());
+ return `<section class="wrap head"><div>${phb(3,'Approvisionnement')}<h1>Approvisionnement</h1><p class="mut">Chaque besoin est rattaché à une phase et à une date. La livraison doit arriver avant le début de la phase.</p></div></section>
+ <section class="wrap kpis"><div class="pan kpi"><b>${l.filter(a=>a.st==='a_commander').length}</b><span>besoins à commander</span></div><div class="pan kpi"><b>${soon.length}</b><span>livraisons dans les 10 jours</span></div><div class="pan kpi ${lateL.length?'red':''}"><b>${lateL.length}</b><span>livraison${lateL.length>1?'s':''} après le début de sa phase</span></div><div class="pan kpi"><b>${keur(l.filter(a=>a.st!=='a_commander').reduce((s,a)=>s+a.mt,0))}</b><span>commandé, hors taxes</span></div></section>
+ <section class="wrap filters"><label>Chantier<select id="a-ch"><option value="">Tous</option>${V.map(x=>`<option value="${esc(x.id)}" ${c&&c.id===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label></section>
+ <section class="wrap"><div class="pan scroll"><h2>Besoins et commandes</h2><table class="stack" style="margin-top:10px"><thead><tr><th>Chantier · phase</th><th>Matériau</th><th>Quantité</th><th>Fournisseur</th><th>Besoin le</th><th>Livraison</th><th>Statut</th><th>Action</th></tr></thead><tbody>
+ ${l.map(a=>{const ch=chOf(a.ch),p=pd(a),lt=a.liv&&p&&a.liv>p.d&&a.st!=='livree';return `<tr style="cursor:default"><td><span class="dot" style="background:${esc(ch?.col)}"></span> ${esc(ch?.sh)}<br><span class="sm mut">${esc(p?.n||'')} dès le ${p?fr(p.d):''}</span></td><td><b>${esc(a.mat)}</b>${a.note?`<br><span class="sm lt">${esc(a.note)}</span>`:''}</td><td>${esc(a.q)}</td><td>${esc(a.four)}</td><td>${fr(a.besoin)}</td><td class="${lt?'lt':''}">${a.liv?fr(a.liv):'—'}${lt?' · trop tard':''}</td><td><span class="st ${a.st==='livree'?'st-fait':a.st==='commandee'?'st-cours':'st-afaire'}">${ASL[a.st]}</span></td><td>${a.st==='a_commander'&&canBuy?`<button class="btn" data-act="acmd" data-id="${a.id}">Commander</button>`:a.st==='commandee'&&canPlan(ch)?`<button class="btn" data-act="aliv" data-id="${a.id}">Réceptionner</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="mut">Aucun besoin.</td></tr>'}</tbody></table></div></section>
+ <section class="wrap"><div class="pan"><h2>Stock chantier</h2><div class="team" style="margin-top:10px">${(c?[c]:V).filter(x=>db.stock[x.id]).map(x=>`<div><b><span class="dot" style="background:${esc(x.col)}"></span> ${esc(x.sh)}</b><ul class="sm" style="margin:6px 0 0;padding-left:18px">${db.stock[x.id].map(m=>`<li>${esc(m[0])} : <b>${esc(m[1])}</b></li>`).join('')}</ul></div>`).join('')||'<p class="mut">Aucun stock suivi.</p>'}</div></div></section>`}
+
+/* Phase 4 : finances */
+function finOf(c){const ph=phasesC(c.id),mar=MAR[c.id]||300000,deb=mar*.88,f=FAC[c.id]||1;
+ const lots=[...new Set(ph.map(p=>LOT[p.k]||'Autres'))],tot=lots.reduce((s,l)=>s+(LOTP[l]||.1),0);
+ const L=lots.map(l=>{const ts=db.ta.filter(t=>t.ch===c.id&&ph.some(p=>p.id===t.ph&&(LOT[p.k]||'Autres')===l)),pr=prog(ts)/100,b=deb*(LOTP[l]||.1)/tot;
+  const re=b*pr*f,raf=b*(1-pr)*(f>1?1+(f-1)/2:1);return{l,b,re,raf,fin:re+raf,pr}});
+ const sum=k=>L.reduce((s,x)=>s+x[k],0);return{mar,deb,L,re:sum('re'),raf:sum('raf'),fin:sum('fin'),mg:mar-sum('fin'),pr:prog(tasksC(c.id))}}
+function vFinances(){const V=vis(),F=V.map(c=>({c,...finOf(c)})),sel=F.find(x=>x.c.id===ui.fic)||F[0];if(!sel)return denied('Aucun chantier.');
+ const T=k=>F.reduce((s,x)=>s+x[k],0),mt=T('mar')-T('fin');
+ const mx=Math.max(...sel.L.map(x=>Math.max(x.b,x.fin)));
+ return `<section class="wrap head"><div>${phb(4,'Prévisionnel et finances')}<h1>Suivi économique</h1><p class="mut">Prévu, réalisé et reste à faire par chantier et par lot. Le réalisé additionne les heures pointées × taux horaire moyen et les achats livrés.</p></div></section>
+ <section class="wrap kpis"><div class="pan kpi yel"><b>${keur(T('mar'))}</b><span>marchés HT en portefeuille</span></div><div class="pan kpi"><b>${keur(T('re'))}</b><span>déboursé réalisé</span></div><div class="pan kpi"><b>${keur(T('raf'))}</b><span>reste à faire estimé</span></div><div class="pan kpi ${mt<T('mar')*.08?'red':''}"><b>${(mt/T('mar')*100).toFixed(1).replace('.',',')} %</b><span>marge à terminaison (prévue 12 %)</span></div></section>
+ <section class="wrap"><div class="pan scroll"><table class="stack fin"><thead><tr><th>Chantier</th><th class="num">Marché HT</th><th class="num">Avancement</th><th class="num">Réalisé</th><th class="num">Reste à faire</th><th class="num">Fin d'affaire</th><th class="num">Marge à terminaison</th></tr></thead><tbody>
+ ${F.map(x=>{const p=x.mg/x.mar*100;return `<tr data-act="fic" data-id="${esc(x.c.id)}" ${x===sel?'style="outline:2px solid var(--yel);outline-offset:-2px"':''}><td><span class="dot" style="background:${esc(x.c.col)}"></span> <b>${esc(x.c.sh)}</b></td><td class="num">${eur(x.mar)}</td><td class="num">${x.pr} %</td><td class="num">${eur(x.re)}</td><td class="num">${eur(x.raf)}</td><td class="num">${eur(x.fin)}</td><td class="num ${p<8?'neg':'pos'}">${eur(x.mg)} · ${p.toFixed(1).replace('.',',')} %</td></tr>`}).join('')}</tbody></table></div></section>
+ <section class="wrap"><div class="pan"><h2>${esc(sel.c.n)} : budget par lot</h2><p class="mut sm" style="margin:4px 0 14px">En noir, le réalisé ; en couleur, le reste à faire estimé ; le trait vertical marque le budget du lot. À droite, l'écart entre la fin d'affaire et le budget.</p>
+ <div class="rows">${sel.L.map(x=>`<div class="row"><span>${esc(x.l)}</span><div class="track" title="Budget ${eur(x.b)}, fin d'affaire ${eur(x.fin)}"><i style="width:${x.re/mx*100}%;background:var(--ink)"></i><i style="left:${x.re/mx*100}%;width:${x.raf/mx*100}%;background:color-mix(in srgb,${esc(sel.c.col)} 55%,transparent)"></i><b style="left:${x.b/mx*100}%"></b></div><span class="num ${x.fin>x.b*1.01?'neg':''}">${x.fin>x.b?'+':''}${keur(x.fin-x.b)}</span></div>`).join('')}</div>
+ <p class="sample" style="margin-top:12px">Taux horaire moyen par qualification, jamais le salaire individuel (RGPD). Montants visibles par la direction et les conducteurs seulement. Données fictives.</p></div></section>`}
+
+/* Phase 5 : plan de charge */
+function vCharge(){const w0=monday(workday(today)),wks=Array.from({length:8},(_,i)=>add(w0,7*i)),sal=db.sal;
+ const occd=(sid,d)=>{const l=db.ta.filter(t=>t.who.includes(sid)&&t.st!=='fait'&&t.d<=d&&d<=t.f);if(l.some(t=>(t.cr||'j')==='j'))return 1;return Math.min(1,new Set(l.map(t=>t.cr)).size*.5)};
+ const days=w=>[0,1,2,3,4].map(i=>add(w,i));
+ const load=(sid,w)=>days(w).reduce((a,d)=>a+Math.min(1,occd(sid,d)),0);
+ const cap0=sal.length*5,W=wks.map(w=>({w,l:sal.reduce((a,s)=>a+load(s.id,w),0)}));
+ const col=v=>v>=5?'color-mix(in srgb,var(--red) 30%,transparent)':v>=3?'color-mix(in srgb,var(--yel) 45%,transparent)':v>0?'color-mix(in srgb,var(--yel) 18%,transparent)':'transparent';
+ return `<section class="wrap head"><div>${phb(5,'Planning avancé')}<h1>Plan de charge</h1><p class="mut">Jours planifiés par compagnon sur les 8 prochaines semaines, comparés à la capacité (${sal.length} compagnons × 5 jours). Sert à décider d'une embauche, d'un intérimaire ou d'une sous-traitance.</p></div></section>
+ <section class="wrap"><div class="pan"><h2>Charge de l'entreprise</h2><div class="rows" style="margin-top:12px">${W.map(x=>{const p=x.l/cap0*100;return `<div class="row"><span>Sem. du ${fr(x.w)}</span><div class="track"><i style="width:${Math.min(100,p)}%;background:${p>90?'var(--red)':'var(--ink)'}"></i></div><span class="num">${Math.round(p)} %</span></div>`}).join('')}</div>
+ <p class="sample" style="margin-top:10px">Les semaines lointaines paraissent peu chargées tant que les tâches ne sont pas affectées : c'est là que se prennent les décisions d'effectif.</p></div></section>
+ <section class="wrap"><div class="pan scroll"><table class="heat" style="min-width:760px"><thead><tr><th>Compagnon</th>${wks.map(w=>`<th style="text-align:center">${fr(w)}</th>`).join('')}</tr></thead><tbody>${sal.map(s=>`<tr><td style="text-align:left"><b>${esc(s.n)}</b><br><span class="mut sm" style="font-weight:500">${esc(s.r)}${s.ct==='interim'?' · intérim':''}</span></td>${wks.map(w=>{const v=load(s.id,w);return `<td style="background:${col(v)}">${v?String(v).replace('.',',')+' j':''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></section>`}
+
+/* Phase 5 : situations de travaux et export */
+function sitOf(c){const mar=MAR[c.id]||300000,ts=tasksC(c.id),out=[];if(!ts.length||c.d>today)return out;
+ for(let m=P(c.d);S(m)<=today;m.setMonth(m.getMonth()+1,1)){const e=new Date(m.getFullYear(),m.getMonth()+1,0),es=S(e)>today?today:S(e);
+  const cum=ts.reduce((a,t)=>a+(t.f<=es&&t.f<today?1:t.d<=es&&t.d<today?.5:0),0)/ts.length;out.push({m:S(m),cum})}
+ return out.map((x,i)=>{const prev=i?out[i-1].cum:0,mt=(x.cum-prev)*mar,age=out.length-1-i;return{...x,n:i+1,mt,rg:mt*.05,net:mt*.95,st:age===0?'Brouillon':age===1?'Transmise':'Payée'}})}
+function vFactu(){const V=vis().filter(c=>sitOf(c).length);const c=V.find(x=>x.id===ui.sch)||V[0];if(!c)return denied('Aucune situation.');ui.sch=c.id;const L=sitOf(c).reverse();
+ return `<section class="wrap head"><div>${phb(5,'Intégrations')}<h1>Situations de travaux</h1><p class="mut">Situation mensuelle calculée à partir de l'avancement, retenue de garantie de 5 %, puis export vers la comptabilité.</p></div><div class="hb"><button class="btn" data-act="exp">Exporter vers la comptabilité</button><button class="btn pri" data-act="exp">Générer la situation PDF</button></div></section>
+ <section class="wrap filters">${chSel('s-ch',c.id,V)}<div style="align-self:center" class="sm mut">Marché HT : <b>${eur(MAR[c.id]||300000)}</b> · ${esc(c.cl)}</div></section>
+ <section class="wrap"><div class="pan scroll"><table class="stack"><thead><tr><th>N°</th><th>Mois</th><th class="num">Avancement cumulé</th><th class="num">Montant HT</th><th class="num">Retenue de garantie 5 %</th><th class="num">Net à facturer HT</th><th>Statut</th></tr></thead><tbody>
+ ${L.map(x=>`<tr style="cursor:default"><td>${x.n}</td><td>${cap(P(x.m).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))}</td><td class="num">${Math.round(x.cum*100)} %</td><td class="num">${eur(x.mt)}</td><td class="num">${eur(x.rg)}</td><td class="num"><b>${eur(x.net)}</b></td><td><span class="st ${x.st==='Payée'?'st-fait':x.st==='Transmise'?'st-cours':'st-afaire'}">${x.st}</span></td></tr>`).join('')}</tbody></table>
+ <p class="sample" style="margin-top:12px">La connexion à l'ERP du client et l'export comptable (écritures au format du logiciel comptable) sont prévus en phase 5. Montants fictifs.</p></div></section>`}
+
 /* ---------- Routage ---------- */
-const ALLR=[['tableau','Tableau de bord'],['chantiers','Chantiers'],['planning','Planning'],['taches','Tâches'],['equipe','Équipe'],['pointage','Pointage'],['admin','Administration']];
-const NAV={direction:['tableau','chantiers','planning','taches','equipe','pointage','admin'],conducteur:['tableau','chantiers','planning','taches','equipe','pointage'],chef:['tableau','chantiers','planning','taches','equipe','pointage'],admin:['tableau','chantiers','planning','taches','equipe','admin']};
+const ALLR=[['moi','Ma journée'],['tableau','Tableau de bord'],['chantiers','Chantiers'],['planning','Planning'],['taches','Tâches'],['equipe','Équipe'],['pointage','Pointage'],['journal','Journal'],['reserves','Réserves'],['appro','Appro'],['charge','Charge'],['finances','Finances'],['factu','Situations'],['admin','Admin']];
+const NAV={direction:['tableau','chantiers','planning','taches','equipe','pointage','reserves','appro','charge','finances','factu','admin'],conducteur:['tableau','chantiers','planning','taches','equipe','pointage','journal','reserves','appro','charge','finances','factu'],chef:['tableau','chantiers','planning','taches','equipe','pointage','journal','reserves','appro'],admin:['tableau','chantiers','planning','taches','equipe','admin'],ouvrier:['moi']};
 const ROUTES=ALLR;
-const VIEWS={tableau:vTableau,planning:vPlanning,taches:vTaches,equipe:vEquipe,pointage:vPointage,admin:vAdmin};
+const VIEWS={moi:vMoi,tableau:vTableau,planning:vPlanning,taches:vTaches,equipe:vEquipe,pointage:vPointage,journal:vJournal,reserves:vReserves,appro:vAppro,charge:vCharge,finances:vFinances,factu:vFactu,admin:vAdmin};
 const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'tableau'};
 function render(){const u=me();
  if(!u){$('nav').innerHTML='';$('me').innerHTML='';$('view').innerHTML=vLogin();return}
  $('me').innerHTML=`<span>${esc(u.n)} · ${esc(u.rl)}</span><button data-act="logout">Changer de compte</button>`;
- let r=route();if(!NAV[u.role].includes(r))r='tableau';
+ let r=route();if(!NAV[u.role].includes(r))r=NAV[u.role][0];
  $('nav').innerHTML=ALLR.filter(([k])=>NAV[u.role].includes(k)).map(([k,l])=>`<a href="#${k}" class="${k===r?'on':''}" ${k===r?'aria-current="page"':''}>${l}</a>`).join('');
  let c=null;if(r==='chantiers'&&ui.sel){c=chOf(ui.sel);if(c&&!visIds().has(c.id))c=null}
  $('view').innerHTML=r==='chantiers'?(c?vDetail(c):vChantiers()):VIEWS[r]();
@@ -602,8 +751,15 @@ const ACT={open:el=>openCh(el.dataset.id),back:()=>{ui.sel=null;render()},edit:e
  delch:el=>{const id=el.dataset.id;ui.sel=null;mut(()=>{db.ch=db.ch.filter(c=>c.id!==id);db.ph=db.ph.filter(p=>p.ch!==id);db.ta=db.ta.filter(t=>t.ch!==id)},'Chantier archivé')},
  fsal:el=>{ui.fsa=el.dataset.id;ui.fch='';ui.q='';location.hash='#taches'},fold:el=>{ui.fold[el.dataset.id]=!ui.fold[el.dataset.id];render()},
  wk:el=>{const n=+el.dataset.n;ui.wk=n?add(ui.wk,n*7):monday(workday(today));render()},reset:()=>{ui.sel=null;mut(()=>{db=seed();MOD=db.mod},"Données d'exemple restaurées")},undo,
- login:el=>{ui.role=el.dataset.id;try{localStorage.setItem(RKEY,ui.role)}catch(e){}ui.sel=null;location.hash='#tableau';render();scrollTo(0,0)},
+ login:el=>{ui.role=el.dataset.id;try{localStorage.setItem(RKEY,ui.role)}catch(e){}ui.sel=null;location.hash='#'+NAV[R()][0];render();scrollTo(0,0)},
  logout:()=>{ui.role=null;try{localStorage.removeItem(RKEY)}catch(e){}ui.sel=null;render();scrollTo(0,0)},
+ oday:el=>{ui.oday=el.dataset.d;render()},
+ fic:el=>{ui.fic=el.dataset.id;render()},
+ exp:()=>toast('Maquette : export et PDF prévus en phase 5.'),
+ rlev:el=>{const id=el.dataset.id;mut(()=>{db.rs.find(x=>x.id===id).st='declaree'},'Levée déclarée, en attente de validation du conducteur')},
+ rval:el=>{const id=el.dataset.id;mut(()=>{db.rs.find(x=>x.id===id).st='validee'},'Levée validée')},
+ acmd:el=>{const id=el.dataset.id;mut(()=>{const a=db.ap.find(x=>x.id===id);a.st='commandee';a.liv=a.besoin},'Commande passée')},
+ aliv:el=>{const id=el.dataset.id;mut(()=>{const a=db.ap.find(x=>x.id===id);a.st='livree';a.liv=today},'Livraison réceptionnée')},
  nologin:()=>toast('Maquette : la connexion réelle passera par Supabase Auth. Choisissez un compte de démonstration.'),
  go:el=>{location.hash='#'+el.dataset.r},
  pwk:el=>{const n=+el.dataset.n;ui.pwk=n?add(ui.pwk,n*7):monday(today);render()},
@@ -615,6 +771,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[d
 document.addEventListener('change',e=>{const t=e.target;
  if(t.matches('.ssel')){const id=t.dataset.id,v=t.value;mut(()=>{tOf(id).st=v},'Statut mis à jour')}
  else if(t.id==='p-ch'){ui.pch=t.value;render()}
+ else if(t.id==='j-ch'){ui.jch=t.value;render()}
+ else if(t.id==='r-ch'){ui.rch=t.value;render()}
+ else if(t.id==='r-st'){ui.rst=t.value;render()}
+ else if(t.id==='a-ch'){ui.ach=t.value;render()}
+ else if(t.id==='s-ch'){ui.sch=t.value;render()}
+ else if(t.matches('[data-photo]')){if(t.files.length)toast('Photo ajoutée au journal du chantier (maquette)')}
  else if(t.id==='m-ty'){ui.mty=t.value;render()}
  else if(t.matches('[data-mk]')){const kk=t.dataset.mk,on=t.checked,ty=ui.mty;mut(()=>{const l=MOD.tpl[ty];if(on&&!l.includes(kk)){l.push(kk);l.sort((a,b)=>Object.keys(PH).indexOf(a)-Object.keys(PH).indexOf(b))}if(!on)MOD.tpl[ty]=l.filter(x=>x!==kk)},'Modèle mis à jour')}
  else if(t.matches('[data-mw]')){const kk=t.dataset.mw,v=Math.max(1,Math.min(12,+t.value||1));mut(()=>{MOD.w[kk]=v},'Durée du modèle mise à jour')}
@@ -627,6 +789,11 @@ document.addEventListener('dragover',e=>{const z=e.target.closest?.('.drop');if(
 document.addEventListener('dragleave',e=>{const z=e.target.closest?.('.drop');if(z&&!z.contains(e.relatedTarget))z.classList.remove('ov')});
 document.addEventListener('drop',e=>{const z=e.target.closest?.('.drop');if(!z)return;e.preventDefault();z.classList.remove('ov');const id=e.dataTransfer.getData('text/plain'),t=tOf(id),s=z.dataset.st;
  if(t&&t.st!==s){if(!canPlan(chOf(t.ch)))return toast('Lecture seule sur ce chantier');mut(()=>{tOf(id).st=s},`« ${t.t} » : ${STL[s]}`)}});
+document.addEventListener('submit',e=>{const f=e.target;
+ if(f.id==='fj'){e.preventDefault();const t=$('j-t').value.trim();if(!t)return toast('Décrivez les événements du jour');const d=$('j-d').value||today,m=$('j-m').value,c=ui.jch;
+  mut(()=>{db.jr.push({id:'j'+Date.now().toString(36),ch:c,d,met:m,eff:new Set(db.ta.filter(x=>x.ch===c&&x.d<=d&&d<=x.f).flatMap(x=>x.who)).size,txt:t,ph:0,by:ui.role})},'Entrée ajoutée au journal')}
+ else if(f.id==='fr'){e.preventDefault();const d=$('rn-d').value.trim();if(!d)return toast('Décrivez la réserve');
+  const v={id:'r'+Date.now().toString(36),ch:$('rn-ch').value,lot:$('rn-lot').value,loc:$('rn-loc').value.trim()||'À préciser',desc:d,ty:$('rn-ty').value,st:'ouverte',at:today};mut(()=>{db.rs.unshift(v)},'Réserve ouverte')}});
 addEventListener('hashchange',()=>{if(route()!=='chantiers')ui.sel=null;render();scrollTo(0,0)});
 addEventListener('claude:export',e=>e.detail.setRows('#view',db.ta.map(t=>({Chantier:chOf(t.ch)?.n||'',Étape:db.ph.find(p=>p.id===t.ph)?.n||'',Tâche:t.t,Salariés:t.who.map(w=>salOf(w)?.n).join(', '),Début:t.d,Fin:t.f,Statut:STL[t.st],Note:t.note}))));
 render();
