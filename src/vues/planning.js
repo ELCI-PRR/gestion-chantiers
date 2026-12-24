@@ -1,7 +1,8 @@
 import { lireChantiers, lirePhases, lireSalaries, lireAffectations, roleEst } from '../session.js';
 import { h, aujourdhui, lundi, jourOuvre, plus, ecart, court, fmt, jourCourt, semaine, debutMois, pl, point, couleur, parId, grouper, nomDe, metier, couvre, creneauxEnConflit } from '../outils.js';
+import { libelles } from '../langue.js';
 
-const COURT = { journee: '', matin: ' · matin', apres_midi: ' · ap.-midi' };
+const COURT = libelles({ journee: '', matin: ' · matin', apres_midi: ' · ap.-midi' });
 
 export async function afficher({ filtres, rafraichir }) {
   const auj = aujourdhui();
