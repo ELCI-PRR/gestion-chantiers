@@ -4,8 +4,9 @@ import './style.css';
 import { db, configure, lienMotDePasse, erreurLien, messageErreur } from './supabase.js';
 import { session, chargerMoi } from './session.js';
 import { h, ROLES, initiales, nomDe } from './outils.js';
+import { tr, langue, languePrete, choisirLangue, traduirePage } from './langue.js';
 import { picto } from './pictos.js';
-import { toast } from './ui.js';
+import { toast, choixLangue } from './ui.js';
 import * as connexion from './vues/connexion.js';
 import * as tableau from './vues/tableau.js';
 import * as chantiers from './vues/chantiers.js';
@@ -100,19 +101,19 @@ function poser(anime = false) {
 function menu(actif) {
   const s = session.moi;
   const visibles = ECRANS.filter((e) => e[1] && e[4].includes(session.role));
-  const cleMenu = `${s.id}|${s.role}|${nomDe(s)}`;
+  const cleMenu = `${s.id}|${s.role}|${nomDe(s)}|${langue}`;
   const nouveau = cleMenu !== menuDe;
   if (nouveau) {                                  // construit une fois, pour que les déplacements s'animent
     menuDe = cleMenu;
-    $('me').innerHTML = h`<span class="avb s">${initiales(s)}</span><span><b>${nomDe(s)}</b><small>${ROLES[s.role]}</small></span><button data-act="deconnexion">Se déconnecter</button>`;
-    const piece = ([k, l], n) => h`<a href="#/${k}" data-ecran="${k}" ${n ? h`style="grid-column:span ${n}"` : ''}>${picto(k)}<span>${l}</span></a>`;
+    $('me').innerHTML = h`<span class="avb s">${initiales(s)}</span><span><b>${nomDe(s)}</b><small>${ROLES[s.role]}</small></span>${choixLangue()}<button data-act="deconnexion">Se déconnecter</button>`;
+    const piece = ([k, l], n) => h`<a href="#/${k}" data-ecran="${k}" ${n ? h`style="grid-column:span ${n}"` : ''}>${picto(k)}<span>${tr(l)}</span></a>`;
     const groupes = [...new Set(visibles.map((e) => e[2]))];
     $('nav').innerHTML = h`<div class="grue" aria-hidden="true"><i class="mat"></i><i class="fleche"></i><i class="cabine"></i><i class="chariot"></i></div><i class="cable" aria-hidden="true"></i><i class="plaque" aria-hidden="true"></i>${groupes.map((g, i) => {
       const l = visibles.filter((e) => e[2] === g);
-      return h`<div class="ng" style="--r:${l.length > 3 ? 2 : 1};--n:${groupes.length - i}"><h2>${g}</h2>${l.map((e, j) => piece(e, PIECES[l.length][j]))}</div>`;
+      return h`<div class="ng" style="--r:${l.length > 3 ? 2 : 1};--n:${groupes.length - i}"><h2>${tr(g)}</h2>${l.map((e, j) => piece(e, PIECES[l.length][j]))}</div>`;
     })}<i class="sol" aria-hidden="true"></i>`;
     const bas = RACCOURCIS[session.role].map((k) => visibles.find((e) => e[0] === k));
-    $('bas').innerHTML = h`<i class="plaque" aria-hidden="true"></i>${bas.map((e) => piece(e[0] === 'tableau' ? ['tableau', 'Tableau'] : e[0] === 'admin' ? ['admin', 'Réglages'] : e))}<button id="ouvrir-menu" data-act="menu" aria-expanded="false" aria-controls="volet">${picto('menu')}<span>Menu</span></button>`;
+    $('bas').innerHTML = h`<i class="plaque" aria-hidden="true"></i>${bas.map((e) => piece(e[0] === 'tableau' ? ['tableau', tr('Tableau')] : e[0] === 'admin' ? ['admin', tr('Réglages')] : e))}<button id="ouvrir-menu" data-act="menu" aria-expanded="false" aria-controls="volet">${picto('menu')}<span>Menu</span></button>`;
   }
   document.querySelectorAll('[data-ecran]').forEach((a) => {
     const on = a.dataset.ecran === actif;
@@ -131,7 +132,7 @@ const cadreErreur = (e) => h`<section class="wrap"><div class="erreur"><b>L'écr
 async function afficher() {
   const n = ++tour;
   document.body.classList.toggle('out', mode !== 'application');
-  if (mode === 'chargement') { $('view').innerHTML = '<p class="charge">Chargement…</p>'; return; }
+  if (mode === 'chargement') { $('view').innerHTML = h`<p class="charge">Chargement…</p>`; return; }
   if (mode !== 'application') {
     $('nav').innerHTML = ''; $('me').innerHTML = ''; $('bas').innerHTML = ''; menuDe = null; volet(false);
     vue = connexion.afficher(mode, { rafraichir: demarrerSession, erreur: erreurLien });
@@ -145,7 +146,7 @@ async function afficher() {
   const nouvelle = [ecran[0], ...params].join('/');
   menu({ chantier: 'chantiers', tache: 'taches' }[ecran[0]] || ecran[0]);
   if (nouvelle !== cle) {
-    $('view').innerHTML = '<p class="charge">Chargement…</p>';
+    $('view').innerHTML = h`<p class="charge">Chargement…</p>`;
     scrollTo(0, 0);
   }
   try {
@@ -191,6 +192,9 @@ const communes = {
   imprimer: () => print(),
   menu: () => volet(!document.body.classList.contains('menu')),
 };
+const changementsCommuns = {
+  langue: async (el) => { await choisirLangue(el.value); await afficher(); },
+};
 
 async function lancer(action, el, e) {
   if (!action) return;
@@ -206,7 +210,7 @@ $('bas').addEventListener('click', (e) => { if (e.target.closest('a')) volet(fal
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu')) { volet(false); $('ouvrir-menu').focus(); } });
 document.addEventListener('change', (e) => {
   const el = e.target.closest('[data-chg]');
-  if (el) lancer(vue?.changements?.[el.dataset.chg], el, e);
+  if (el) lancer(vue?.changements?.[el.dataset.chg] || changementsCommuns[el.dataset.chg], el, e);
 });
 document.addEventListener('submit', (e) => {
   const el = e.target.closest('[data-env]');
@@ -214,6 +218,8 @@ document.addEventListener('submit', (e) => {
 });
 addEventListener('hashchange', () => { if (mode === 'application') afficher(); });
 
+await languePrete;
+traduirePage();
 if (!configure) {
   $('view').innerHTML = h`<section class="wrap"><div class="login pan"><h1>Configuration à compléter</h1><p>Renseignez l'adresse et la clé publique du projet Supabase dans le fichier <b>.env.production</b>, puis publiez à nouveau le site.</p></div></section>`;
 } else {

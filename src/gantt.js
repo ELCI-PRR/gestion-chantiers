@@ -1,4 +1,5 @@
 import { h, ecart, plus, court, debutMois, fmt, aujourdhui, enRetard, couleur, STATUTS_TACHE } from './outils.js';
+import { tr } from './langue.js';
 
 /** Diagramme de Gantt d'un chantier : lots, tâches, enchaînements, planning de référence. */
 export function gantt({ chantier, lots, phases, taches, liens, reference, mauvais }) {
@@ -10,8 +11,8 @@ export function gantt({ chantier, lots, phases, taches, liens, reference, mauvai
     lignes.push({ titre });
     ph.forEach((p) => datees.filter((t) => t.phase_id === p.id).forEach((t) => lignes.push({ t, p })));
   };
-  lots.forEach((l) => ajouter(`Lot ${l.code} · ${l.libelle}`, phases.filter((p) => p.lot_id === l.id)));
-  ajouter('Sans lot', phases.filter((p) => !p.lot_id));
+  lots.forEach((l) => ajouter(tr`Lot ${l.code} · ${l.libelle}`, phases.filter((p) => p.lot_id === l.id)));
+  ajouter(tr('Sans lot'), phases.filter((p) => !p.lot_id));
   const dates = datees.flatMap((t) => [t.date_debut_prevue, t.date_fin_prevue, ...(reference.has(t.id) ? [reference.get(t.id).date_debut, reference.get(t.id).date_fin] : [])]).sort();
   const A = dates[0], B = plus(dates.at(-1), 1), T = Math.max(1, ecart(A, B));
   const LW = 270, GW = 1000, RH = 30, TOP = 30, H = TOP + lignes.length * RH + 8;
@@ -31,7 +32,7 @@ export function gantt({ chantier, lots, phases, taches, liens, reference, mauvai
     const { t, p } = r, x0 = x(t.date_debut_prevue), w = Math.max(4, x(plus(t.date_fin_prevue, 1)) - x0), rf = reference.get(t.id), ret = enRetard(t);
     return h`<text x="10" y="${y(i) + 4}" font-size="12.5"><tspan class="m">${coupe(p.libelle, 15)} · </tspan>${coupe(t.libelle, 26)}</text>
       ${rf ? h`<rect x="${x(rf.date_debut)}" y="${y(i) + 9}" width="${Math.max(3, x(plus(rf.date_fin, 1)) - x(rf.date_debut))}" height="3" rx="1.5" fill="var(--mut)"/>` : ''}
-      <g class="poignee" data-tache="${t.id}" tabindex="0" role="link" aria-label="${t.libelle}"><rect x="${x0}" y="${y(i) - 8}" width="${w}" height="16" rx="3" fill="color-mix(in srgb,${col} 25%,transparent)" ${ret ? h`stroke="var(--red)" stroke-width="2"` : ''}/><rect x="${x0}" y="${y(i) - 8}" width="${w * t.avancement_pct / 100}" height="16" rx="3" fill="${col}"/><title>${t.libelle} · ${court(t.date_debut_prevue)} → ${court(t.date_fin_prevue)} · ${STATUTS_TACHE[t.statut]}${ret ? ' · en retard' : ''}</title></g>`;
+      <g class="poignee" data-tache="${t.id}" tabindex="0" role="link" aria-label="${t.libelle}"><rect x="${x0}" y="${y(i) - 8}" width="${w}" height="16" rx="3" fill="color-mix(in srgb,${col} 25%,transparent)" ${ret ? h`stroke="var(--red)" stroke-width="2"` : ''}/><rect x="${x0}" y="${y(i) - 8}" width="${w * t.avancement_pct / 100}" height="16" rx="3" fill="${col}"/><title>${t.libelle} · ${court(t.date_debut_prevue)} → ${court(t.date_fin_prevue)} · ${STATUTS_TACHE[t.statut]}${ret ? tr(' · en retard') : ''}</title></g>`;
   })}
     ${liens.map((e) => {
     const a = parId.get(e.tache_precedente_id), b = parId.get(e.tache_suivante_id);

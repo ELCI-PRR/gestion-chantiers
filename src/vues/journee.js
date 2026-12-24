@@ -3,6 +3,7 @@ import { session, lireAffectations } from '../session.js';
 import { h, aujourdhui, jourOuvre, lundi, plus, semaine, court, long, fmt, maj, couleur, parId, couvre, CRENEAUX } from '../outils.js';
 import { toast } from '../ui.js';
 import { ajouterPhoto, lirePhotos, vignettes, boutonPhoto } from '../photos.js';
+import { tr } from '../langue.js';
 
 /** Écran de l'ouvrier : son propre planning, rien d'autre. */
 export async function afficher({ filtres, rafraichir }) {
@@ -23,6 +24,6 @@ export async function afficher({ filtres, rafraichir }) {
         ${vignettes(photos.filter((p) => p.tache_id === t.id))}<div>${boutonPhoto(h`data-t="${t.id}" data-c="${a.chantier_id}"`)}</div></article>`; }) : h`<div class="pan vide">Rien de planifié ce jour-là.</div>`}
       <p class="sample">Évitez de photographier des visages. La position GPS est retirée des photos avant l'envoi.</p></div></section>`,
     actions: { jour: (el) => { filtres.jour = el.dataset.j; rafraichir(); }, sem: (el) => { const n = Number(el.dataset.n); filtres.jour = n ? plus(lundi(jour), n) : jourOuvre(aujourdhui()); rafraichir(); } },
-    changements: { photo: async (el) => { toast('Envoi de la photo…'); await ajouterPhoto(el.files[0], Number(el.dataset.c), { tache_id: Number(el.dataset.t) }); await rafraichir(); toast('Photo ajoutée'); } },
+    changements: { photo: async (el) => { toast(tr('Envoi de la photo…')); await ajouterPhoto(el.files[0], Number(el.dataset.c), { tache_id: Number(el.dataset.t) }); await rafraichir(); toast(tr('Photo ajoutée')); } },
   };
 }

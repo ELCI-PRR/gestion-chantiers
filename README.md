@@ -18,6 +18,7 @@ Limites de l'offre gratuite de Supabase : le projet est mis en pause après une 
 `npm ci`, puis `npm run dev` avec un fichier `.env.local` contenant `VITE_SUPABASE_URL` et `VITE_SUPABASE_CLE_PUBLIQUE`.
 
 - `src/vues/` : un fichier par écran. `src/session.js` : boutons affichés selon le rôle (les vrais droits sont dans la base).
+- Langues : français, anglais, russe, grec. Les écrans s'écrivent en français, qui sert de clé dans `src/langues/*.json`. Le texte d'un gabarit `h` est traduit tout seul ; ailleurs, l'entourer de `tr('…')` ou l'écrire en `` tr`… ${valeur}` ``. `npm run langues` liste les traductions manquantes ; un texte non traduit s'affiche en français. Les données saisies (noms, tâches, notes, modèles) ne sont pas traduites.
 - `supabase/migrations/` : schéma. `installation/1-installation.sql` est leur assemblage : `cat supabase/migrations/*.sql`.
 - `supabase/tests/lancer.sh` : teste le schéma et les droits de chaque rôle sur un PostgreSQL local.
 - `public/demo.html` et `public/maquette-mvp.html` : démo et maquette d'origine, données fictives.

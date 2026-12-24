@@ -426,3 +426,15 @@ body.out .top{display:none}
 @keyframes piece{50%{transform:scaleX(-.1)}}
 @keyframes tampon{0%{transform:scale(1.7) rotate(-20deg);opacity:0}60%{transform:scale(.88);opacity:1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Choix de la langue : menu et page de connexion */
+.langue{min-height:44px;border-radius:10px;border:1px solid var(--lin);background:var(--pan);color:var(--ink);padding:0 10px;font:500 16px/1.2 var(--police);cursor:pointer}
+.who-me .langue{min-height:40px;border-color:var(--dalle);background:var(--piece);color:#eef0f3}
+.who-me .langue:hover{border-color:#ffc20e}
+@media(min-width:960px){#me .langue{width:100%}}
+@media(max-width:959px){#me{flex-wrap:wrap}#me .langue{margin-left:auto}#me button{margin-left:0}}
+/* Les mots russes, grecs et anglais du menu sont plus longs que les mots français */
+html:not(:lang(fr)) :is(#nav,#bas) :is(a,button){font-size:12px;letter-spacing:-.02em}
+@media(max-width:959px){html:not(:lang(fr)) #bas :is(a,button){font-size:11px;padding-inline:0}}
+html:not(:lang(fr)) .def{grid-template-columns:minmax(0,2fr) minmax(0,3fr);overflow-wrap:break-word}
+.lot{flex-wrap:wrap}.lot :is(small,button){white-space:nowrap}

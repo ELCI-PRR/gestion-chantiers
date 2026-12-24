@@ -1,5 +1,6 @@
 import { h } from './outils.js';
 import { messageErreur } from './supabase.js';
+import { tr, langue, LANGUES } from './langue.js';
 
 const toastEl = document.getElementById('toast');
 let minuterie;
@@ -21,7 +22,7 @@ function champ(c) {
     corps = h`<select ${attr}>${c.options.map(([k, l]) => h`<option value="${k}" ${String(k) === String(v) ? h`selected` : ''}>${l}</option>`)}</select>`;
   } else if (c.type === 'cases') {
     const choisis = new Set((v || []).map(String));
-    return h`<fieldset class="large"><legend>${c.libelle}</legend><div class="who">${c.options.length ? c.options.map(([k, l, d]) => h`<label class="ck"><input type="checkbox" name="${c.nom}" value="${k}" ${choisis.has(String(k)) ? h`checked` : ''}><span>${l}${d ? h`<small>${d}</small>` : ''}</span></label>`) : h`<span class="mut sm">${c.vide || 'Aucun choix possible.'}</span>`}</div></fieldset>`;
+    return h`<fieldset class="large"><legend>${c.libelle}</legend><div class="who">${c.options.length ? c.options.map(([k, l, d]) => h`<label class="ck"><input type="checkbox" name="${c.nom}" value="${k}" ${choisis.has(String(k)) ? h`checked` : ''}><span>${l}${d ? h`<small>${d}</small>` : ''}</span></label>`) : h`<span class="mut sm">${c.vide || tr('Aucun choix possible.')}</span>`}</div></fieldset>`;
   } else if (c.type === 'case') {
     return h`<label class="ck"><input type="checkbox" name="${c.nom}" ${v ? h`checked` : ''}><span>${c.libelle}</span></label>`;
   } else if (c.type === 'texte_long') {
@@ -37,10 +38,10 @@ function champ(c) {
  * la boîte et la laisse ouverte. Un champ vide vaut null.
  * `surChangement(form, nom)` permet d'adapter le formulaire à la saisie.
  */
-export function formulaire({ titre, info, champs, valider = 'Enregistrer', envoyer, supprimer, surChangement }) {
+export function formulaire({ titre, info, champs, valider = tr('Enregistrer'), envoyer, supprimer, surChangement }) {
   boite.innerHTML = h`<form novalidate><h2>${titre}</h2>${info ? h`<p class="info">${info}</p>` : ''}
     <div class="g2">${champs.map(champ)}</div><p class="err" role="alert"></p>
-    <div class="mf">${supprimer ? h`<button type="button" class="btn dgr" data-supprimer>${supprimer.libelle || 'Supprimer'}</button>` : ''}<span></span>
+    <div class="mf">${supprimer ? h`<button type="button" class="btn dgr" data-supprimer>${supprimer.libelle || tr('Supprimer')}</button>` : ''}<span></span>
     <button type="button" class="btn" data-fermer>Annuler</button><button class="btn pri" type="submit">${valider}</button></div></form>`;
   const form = boite.querySelector('form');
   const err = form.querySelector('.err');
@@ -54,8 +55,8 @@ export function formulaire({ titre, info, champs, valider = 'Enregistrer', envoy
     e.preventDefault();
     const invalide = [...form.elements].find((x) => x.willValidate && !x.checkValidity());
     if (invalide) {
-      const nom = champs.find((c) => c.nom === invalide.name)?.libelle || 'Champ';
-      err.textContent = invalide.validity.valueMissing ? `${nom} : à renseigner.` : `${nom} : valeur incorrecte.`;
+      const nom = champs.find((c) => c.nom === invalide.name)?.libelle || tr('Champ');
+      err.textContent = invalide.validity.valueMissing ? tr`${nom} : à renseigner.` : tr`${nom} : valeur incorrecte.`;
       invalide.focus();
       return;
     }
@@ -63,7 +64,7 @@ export function formulaire({ titre, info, champs, valider = 'Enregistrer', envoy
   });
   let confirme = false;
   form.querySelector('[data-supprimer]')?.addEventListener('click', (e) => {
-    if (!confirme) { confirme = true; e.target.textContent = 'Confirmer la suppression'; return; }
+    if (!confirme) { confirme = true; e.target.textContent = tr('Confirmer la suppression'); return; }
     executer(supprimer.action);
   });
   if (surChangement) form.addEventListener('change', (e) => surChangement(form, e.target.name));
@@ -81,5 +82,8 @@ export function lireFormulaire(form, champs) {
     return [c.nom, c.type === 'number' || c.nombre ? Number(v) : v];
   }));
 }
+
+/** Liste des langues, chacune écrite dans sa propre langue. */
+export const choixLangue = () => h`<select class="langue" data-chg="langue" aria-label="Langue">${Object.entries(LANGUES).map(([k, l]) => h`<option value="${k}" lang="${k}" ${k === langue ? h`selected` : ''}>${l}</option>`)}</select>`;
 
 export const confirmer = (titre, info, valider, action) => formulaire({ titre, info, champs: [], valider, envoyer: action });
