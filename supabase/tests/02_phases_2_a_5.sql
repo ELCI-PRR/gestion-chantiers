@@ -1,0 +1,60 @@
+\set ON_ERROR_STOP on
+begin;
+select tests.connecter('ouvrier@demo.example');
+select tests.verifier('ouvrier : seulement son planning', (select count(*)>0 and bool_and(salarie_id=private.mon_salarie_id()) from affectations_tache));
+select tests.verifier('ouvrier : seulement ses pointages', (select count(*)>0 and bool_and(salarie_id=private.mon_salarie_id()) from pointages));
+select tests.verifier('ouvrier : ni journal, ni réserves, ni approvisionnement', (select (select count(*) from journal_chantier)+(select count(*) from reserves)+(select count(*) from approvisionnements)+(select count(*) from mouvements_stock)=0));
+select tests.verifier('ouvrier : aucun montant', (select (select count(*) from marches_chantier)+(select count(*) from suivi_economique())+(select count(*) from taux_horaires)+(select count(*) from situations_travaux)=0));
+select tests.refuse('ouvrier : modifie une tâche', 'update taches set avancement_pct=99');
+select tests.refuse('ouvrier : pointe ses heures', $$insert into pointages(chantier_id,salarie_id,jour,heures) values(1,private.mon_salarie_id(),'2026-01-05',7)$$);
+select tests.accepte('ouvrier : ajoute une photo à sa tâche', $$insert into photos(chantier_id,tache_id,chemin) select chantier_id,tache_id,chantier_id||'/a.jpg' from affectations_tache limit 1$$);
+select tests.refuse('ouvrier : photo sur une tâche d''un autre', $$insert into photos(chantier_id,tache_id,chemin) select 1,min(id),'1/b.jpg' from taches where chantier_id=1$$);
+select tests.accepte('ouvrier : dépose le fichier', $$insert into storage.objects(bucket_id,name) values('photos','1/a.jpg')$$);
+select tests.verifier('ouvrier : relit son fichier', (select count(*)=1 from storage.objects));
+select tests.refuse('fichier hors dossier chantier', $$insert into storage.objects(bucket_id,name) values('photos','x/a.jpg')$$);
+reset role;
+
+select tests.connecter('chef@demo.example');
+select tests.accepte('chef : écrit au journal', $$insert into journal_chantier(chantier_id,jour,meteo,evenements) values(1,'2026-01-05','pluie','Essai')$$);
+select tests.verifier('journal signé', (select saisi_par=private.mon_salarie_id() from journal_chantier where jour='2026-01-05'));
+select tests.refuse('chef : journal d''un autre chantier', $$insert into journal_chantier(chantier_id,jour,meteo,evenements) values(2,'2026-01-05','pluie','Essai')$$);
+select tests.accepte('chef : déclare une levée', $$update reserves set statut='levee_declaree' where statut='ouverte'$$);
+select tests.refuse('chef : valide une levée', $$update reserves set statut='levee_validee' where statut='levee_declaree'$$);
+select tests.verifier('chef : aucun marché ni budget', (select (select count(*) from marches_chantier)+(select count(*) from budgets_lot)+(select count(*) from depenses_chantier)+(select count(*) from suivi_economique())=0));
+select tests.refuse('chef : passe une commande', $$update approvisionnements set statut='commande' where statut='a_commander'$$);
+select tests.accepte('chef : réceptionne une livraison', $$update approvisionnements set statut='livre' where id=(select min(id) from approvisionnements where statut='commande')$$);
+select tests.verifier('la livraison entre en stock', (select count(*)=1 from mouvements_stock where saisi_par=private.mon_salarie_id()));
+select tests.refuse('sortie de stock au-delà du disponible', $$insert into mouvements_stock(chantier_id,designation,unite,quantite) values(1,'Polyane 200 µm','m²',-1000)$$);
+select tests.refuse('chef : fige le planning', 'select figer_planning(1)');
+reset role;
+
+select tests.connecter('conducteur1@demo.example');
+select tests.accepte('conducteur : valide une levée', $$update reserves set statut='levee_validee' where statut='levee_declaree'$$);
+select tests.refuse('réserve validée non modifiable', $$update reserves set description='X' where statut='levee_validee' and chantier_id=1$$);
+select tests.accepte('conducteur : passe une commande', $$update approvisionnements set statut='commande' where statut='a_commander' and chantier_id=1$$);
+select tests.refuse('conducteur : budget d''un collègue', 'update budgets_lot set debourse_prevu_ht=1 where chantier_id=2');
+select tests.verifier('conducteur : lit le marché d''un collègue', (select count(*)=4 from marches_chantier));
+select tests.refuse('conducteur : modifie un taux horaire', 'update taux_horaires set taux_ht=1');
+select tests.accepte('conducteur : crée la situation du mois', $$select creer_situation(1, current_date)$$);
+select tests.verifier('situation : cumul moins précédente, retenue 5 %', (select montant_ht=round(180000*avancement_pct/100,2)-54000 and retenue_garantie_ht=round(montant_ht*0.05,2) and numero=2 from situations_travaux where statut='brouillon'));
+select tests.refuse('situation transmise non modifiable', 'update situations_travaux set avancement_pct=10 where numero=1');
+select tests.refuse('deux situations le même mois', $$select creer_situation(1, current_date)$$);
+select tests.refuse('situation chez un collègue', $$select creer_situation(2, current_date)$$);
+select tests.accepte('conducteur : fige le planning', 'select 1 where figer_planning(3)=16');
+select tests.accepte('tâche décalée d''une semaine', $$update taches set date_fin_prevue=date_fin_prevue+7 where id=(select min(id) from taches where chantier_id=3)$$);
+select tests.verifier('enchaînement non respecté signalé', (select count(*)=1 from enchainements_non_respectes where chantier_id=3));
+select tests.verifier('recalcul : 15 tâches suivantes déplacées', (select recalculer_dates(3)=15));
+select tests.verifier('recalcul : tout est respecté, durées conservées', (select (select count(*)=0 from enchainements_non_respectes where chantier_id=3)
+  and (select bool_and(private.jours_ouvres_apres(t.date_debut_prevue-1,t.date_fin_prevue)=private.jours_ouvres_apres(r.date_debut-1,r.date_fin)) from taches t join planning_reference r on r.tache_id=t.id where t.chantier_id=3 and t.id<>(select min(id) from taches where chantier_id=3))));
+select tests.verifier('les phases suivent leurs tâches', (select bool_and(p.date_fin_prevue=(select max(date_fin_prevue) from taches t where t.phase_id=p.id)) from phases p where chantier_id=3));
+reset role;
+
+select tests.connecter('direction@demo.example');
+select tests.verifier('direction : suivi économique de tous les chantiers', (select count(distinct chantier_id)=4 from suivi_economique()));
+select tests.verifier('direction : main-d''œuvre en total, sans pointage nominatif', (select (select sum(main_oeuvre_ht)>0 from suivi_economique()) and (select count(*)=0 from pointages)));
+select tests.accepte('direction : modifie un taux', 'update taux_horaires set taux_ht=40 where qualification is null');
+reset role;
+select tests.connecter('admin@demo.example');
+select tests.verifier('admin : aucun montant', (select (select count(*) from marches_chantier)+(select count(*) from suivi_economique())+(select count(*) from situations_travaux)=0));
+reset role;
+rollback;

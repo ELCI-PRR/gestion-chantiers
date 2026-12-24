@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestion de chantiers</title>
+<meta name="claude:search" content="Application web de gestion de chantiers de gros œuvre : tableau de bord multi-chantiers, étapes de construction, planning Gantt, planning hebdomadaire des équipes et tableau Kanban des tâches par salarié. Interface claire à bandeau jaune chantier, avec données d'exemple fictives. Proche d'un logiciel de suivi de travaux BTP ou d'un outil de gestion de projet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Béton + jaune chantier, encre noire. */
+:root{color-scheme:light dark;--bg:light-dark(#eeece5,#121417);--pan:light-dark(#fff,#1b1e23);--ink:light-dark(#16181c,#eceef0);--mut:light-dark(#5a6067,#9ca3ab);--lin:light-dark(#dbd8ce,#2d3138);--soft:light-dark(#f4f2ec,#24282e);--yel:#ffc20e;--red:light-dark(#d81f18,#ff6b63);--blu:light-dark(#0a5cff,#6f9bff);--grn:light-dark(#008a4d,#3fd08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:clamp(32px,4.6vw,48px)}h2{font-size:28px}h3{font-size:21px}
+p{margin:0}button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+.wrap{width:100%;max-width:1240px;margin-inline:auto;padding-inline:max(16px,4vw)}
+.scroll{overflow-x:auto}.mut{color:var(--mut)}.sm{font-size:14px}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--yel);color:#16181c}
+.top .wrap{display:flex;align-items:center;gap:12px 24px;min-height:68px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:#16181c;text-decoration:none;font:700 24px/1 "Barlow Condensed",sans-serif}
+#nav{display:flex;gap:4px;overflow-x:auto;margin-left:auto;padding-block:8px}
+#nav a{color:#16181c;text-decoration:none;font-weight:600;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;border-radius:8px;white-space:nowrap}
+#nav a:hover{background:rgb(0 0 0/.08)}
+#nav a.on{background:#16181c;color:var(--yel)}
+#nav a:focus-visible{outline-color:#16181c}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#tableau"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M5 22a11 11 0 0 1 22 0z" fill="#16181c"/><rect x="2.5" y="21.5" width="27" height="4.5" rx="2.2" fill="#16181c"/><rect x="14" y="9.5" width="4" height="9" rx="1.2" fill="#ffc20e"/></svg>Suivi chantiers</a>
+  <nav id="nav" aria-label="Sections"></nav>
+</div></header>
+
+<style>
+main{padding-block:28px 56px;display:grid;gap:20px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.head p{margin-top:6px}
+.hb{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--lin);background:var(--pan);cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lnk{background:none;border:0;padding:8px 0;min-height:44px;cursor:pointer;font-weight:600;color:var(--blu)}
+.pan{background:var(--pan);border:1px solid var(--lin);border-radius:14px;padding:18px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px}
+.st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;display:inline-block}
+.st-afaire{background:var(--soft);color:var(--mut)}
+.st-cours{background:color-mix(in srgb,var(--blu) 15%,transparent);color:var(--blu)}
+.st-bloque{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+.st-fait{background:color-mix(in srgb,var(--grn) 15%,transparent);color:var(--grn)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 9px;border-radius:6px;background:var(--soft);white-space:nowrap}
+.chip[style]{background:color-mix(in srgb,var(--c) 16%,transparent);box-shadow:inset 3px 0 0 var(--c)}
+.lt{color:var(--red);font-weight:600}
+.sample{font-size:13px;color:var(--mut)}
+</style>
+<main id="view" aria-live="polite"></main>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{display:grid;gap:4px}
+.kpi b{font:700 46px/1 "Barlow Condensed",sans-serif}
+.kpi.red b{color:var(--red)}
+.kpi.yel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kpi.yel b{color:var(--yel)}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:960px){.dash{grid-template-columns:minmax(0,1fr)}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{display:grid;gap:10px;cursor:pointer;text-align:left;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--ink);transform:translateY(-2px)}
+.ct{display:flex;align-items:center;gap:9px}
+.ct h3{flex:1}
+.tag{font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+.pr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.pr b{font:700 26px/1 "Barlow Condensed",sans-serif;min-width:58px}
+.steps{display:flex;gap:3px}
+.steps i{flex:1;height:7px;border-radius:2px;background:var(--lin)}
+.steps i.d{background:var(--ink)}.steps i.c{background:var(--yel)}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.meta b{color:var(--ink)}
+.alerts{display:grid;gap:4px;margin-top:10px}
+.al{display:grid;gap:3px;padding:10px;border-radius:10px;cursor:pointer}
+.al:hover{background:var(--soft)}
+.al b{font-weight:600}
+.today{margin-top:18px;padding-top:14px;border-top:1px solid var(--lin);display:grid;gap:8px}
+.today div{display:flex;gap:8px;align-items:baseline;font-size:14px}
+</style>
+
+<style>
+.stepper{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stepper li{padding:10px 12px;border-radius:10px;background:var(--soft);display:grid;gap:2px;font-size:14px;border:2px solid transparent}
+.stepper li b{font-size:15px;line-height:1.2}
+.stepper li.d{background:var(--ink);color:var(--bg)}
+.stepper li.c{border-color:var(--yel);background:color-mix(in srgb,var(--yel) 14%,var(--pan))}
+.stepper small{opacity:.8}
+.ptab{display:grid;gap:10px}
+.ptab h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--lin)}
+td{padding:8px;border-bottom:1px solid var(--lin);vertical-align:middle}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--soft)}
+.ssel{min-height:40px;border-radius:8px;border:1px solid var(--lin);background:var(--pan);padding:0 8px}
+.av{display:inline-flex}
+.av i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border:2px solid var(--pan);margin-left:-6px}
+.av i:first-child{margin-left:0}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--lin)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<style>
+.gantt{min-width:780px;position:relative}
+.gr{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center;min-height:32px}
+.gr.gc{border-top:1px solid var(--lin);min-height:42px}
+.gl{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0 8px 0 0;text-align:left;cursor:pointer;min-height:42px;font-size:15px}
+.gl.sub{padding-left:30px;font-size:14px;color:var(--mut);cursor:default;min-height:0}
+.car{width:14px;color:var(--mut)}
+.gt{position:relative;height:100%;min-height:inherit}
+.gb{position:absolute;top:50%;transform:translateY(-50%);height:12px;border-radius:4px;overflow:hidden}
+.gb.main{height:20px;cursor:pointer}
+.gb i{display:block;height:100%}
+.gm{position:relative;height:30px;font-size:13px;color:var(--mut)}
+.gm span{position:absolute;top:6px;padding-left:6px;border-left:1px solid var(--lin);height:24px;white-space:nowrap;overflow:hidden}
+.now{position:absolute;top:0;bottom:0;width:2px;background:var(--red);pointer-events:none}
+.now span{position:absolute;top:-2px;left:4px;font-size:12px;font-weight:700;color:var(--red);white-space:nowrap}
+.wk{min-width:720px}
+.wk th,.wk td{width:16%}.wk th:first-child,.wk td:first-child{width:20%}
+.wk td{vertical-align:top;cursor:default}
+.wk tbody tr:hover td{background:none}
+.wk td.tdy{background:color-mix(in srgb,var(--yel) 10%,transparent)!important}
+.wk th.tdy{color:var(--ink)}
+.wk td.conf{box-shadow:inset 0 0 0 2px var(--red)}
+.cell{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.wnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>
+
+<style>
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.filters label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.filters select,.filters input{min-height:44px;border-radius:10px;border:1px solid var(--lin);background:var(--pan);padding:0 12px}
+.kb{display:grid;grid-template-columns:repeat(4,minmax(250px,1fr));gap:12px;min-width:1030px}
+.col{background:color-mix(in srgb,var(--ink) 5%,transparent);border-radius:14px;padding:10px;display:grid;grid-template-rows:auto 1fr;gap:10px}
+.col h3{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0}
+.drop{display:grid;gap:8px;align-content:start;min-height:160px;border-radius:10px;transition:background .15s}
+.drop.ov{background:color-mix(in srgb,var(--yel) 25%,transparent)}
+.tk{background:var(--pan);border:1px solid var(--lin);border-radius:10px;padding:10px 12px;display:grid;gap:6px;cursor:grab}
+.tk:hover{border-color:var(--ink)}
+.tk.drag{opacity:.4}
+.tk.late{border-color:var(--red)}
+.tkc{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;flex-wrap:wrap}
+.tkf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.note{font-size:13px;color:var(--mut);border-left:2px solid var(--lin);padding-left:8px}
+.more{font-size:13px;color:var(--mut);text-align:center;padding:6px}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.sal{display:grid;gap:12px;align-content:start}
+.sh{display:flex;gap:12px;align-items:center}
+.avb{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--yel);color:#16181c;font-weight:700;flex:none}
+.hab{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(580px,calc(100% - 24px));background:var(--pan);color:var(--ink);max-height:calc(100% - 24px)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog form{display:grid;gap:14px;padding:22px}
+dialog label{display:grid;gap:5px;font-size:14px;font-weight:600}
+dialog input:not([type=checkbox]),dialog select,dialog textarea{min-height:44px;border-radius:10px;border:1px solid var(--lin);background:var(--bg);padding:8px 12px;width:100%}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+fieldset{border:1px solid var(--lin);border-radius:10px;padding:10px 12px;margin:0}
+legend{font-size:14px;font-weight:600;padding:0 4px}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px}
+.ck{display:flex!important;grid-template-columns:none;align-items:center;gap:8px!important;font-weight:500!important;min-height:44px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:#16181c}
+.ck span{display:grid;line-height:1.2}.ck small{color:var(--mut);font-size:13px}
+.mf{display:flex;gap:8px;flex-wrap:wrap}.mf span{flex:1}
+.err{color:var(--red);font-weight:600;min-height:0}
+.info{font-size:14px;color:var(--mut);background:var(--soft);padding:10px 12px;border-radius:10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:6px 8px 6px 18px;border-radius:12px;display:flex;gap:14px;align-items:center;transition:transform .25s;max-width:calc(100% - 32px);z-index:5}
+#toast.on{transform:translate(-50%,0)}
+#toast .lnk{color:var(--yel)}
+footer{border-top:1px solid var(--lin);padding-block:20px 32px}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mut)}
+</style>
+
+<dialog id="dt"><form id="ft" novalidate>
+  <h2 id="dtt">Tâche</h2>
+  <label>Intitulé<input id="f-t" autocomplete="off"></label>
+  <div class="g2"><label>Chantier<select id="f-ch"></select></label><label>Étape<select id="f-ph"></select></label></div>
+  <div class="g2"><label>Début<input type="date" id="f-d"></label><label>Fin<input type="date" id="f-f"></label></div>
+  <label>Statut<select id="f-st"></select></label>
+  <fieldset><legend>Salariés affectés</legend><div id="f-who" class="who"></div></fieldset>
+  <label>Note<textarea id="f-note" rows="2"></textarea></label>
+  <p id="f-err" class="err"></p>
+  <div class="mf"><button type="button" class="btn" id="f-del">Supprimer</button><span></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri" type="submit">Enregistrer</button></div>
+</form></dialog>
+
+<dialog id="dc"><form id="fc" novalidate>
+  <h2>Nouveau chantier</h2>
+  <label>Nom du chantier<input id="c-n" autocomplete="off"></label>
+  <div class="g2"><label>Client / maître d'ouvrage<input id="c-cl"></label><label>Commune<input id="c-v"></label></div>
+  <label>Type d'ouvrage<select id="c-ty"><option value="collectif">Bâtiment collectif</option><option value="maison">Maison individuelle</option><option value="agricole">Bâtiment agricole</option><option value="dallage">Dallage industriel</option></select></label>
+  <div class="g2"><label>Début<input type="date" id="c-d"></label><label>Fin prévue<input type="date" id="c-f"></label></div>
+  <label>Description<input id="c-desc" placeholder="Ex. 8 logements, R+1"></label>
+  <p class="info">Les étapes et les tâches types du gros œuvre sont générées automatiquement selon le type d'ouvrage. Il reste à affecter les équipes.</p>
+  <p id="c-err" class="err"></p>
+  <div class="mf"><span></span><button type="button" class="btn" data-close>Annuler</button><button class="btn pri" type="submit">Créer le chantier</button></div>
+</form></dialog>
+
+<div id="toast" role="status"></div>
+
+<footer><div class="wrap"><span>Prototype V1 · données d'exemple fictives, enregistrées dans ce navigateur</span><button class="lnk" data-act="reset">Réinitialiser les données d'exemple</button></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='gc-demo-v1', REF='2026-12-18';
+const P=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const S=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const add=(s,n)=>{const d=P(s);d.setDate(d.getDate()+n);return S(d)};
+const diff=(a,b)=>Math.round((P(b)-P(a))/864e5);
+const today=S(new Date());
+const fr=s=>P(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const monday=s=>{const d=P(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return S(d)};
+
+/* Référentiel des étapes types du gros œuvre (futur : table Supabase "modeles_etapes") */
+const PH={
+ inst:{n:'Installation de chantier',w:1,t:['Clôture et base vie','Raccordements provisoires'],r:['karim','seb','hugo']},
+ terr:{n:'Terrassement',w:1,t:['Décapage terre végétale','Fouilles en rigole'],r:['thomas','seb']},
+ fond:{n:'Fondations',w:2,t:['Ferraillage des semelles','Coulage béton des semelles'],r:['antoine','lucas','julien']},
+ res:{n:'Réseaux sous dallage',w:1,t:['Pose réseaux EU / EV','Remblai et compactage'],r:['mehdi','seb','thomas']},
+ dal:{n:'Dallage',w:1,t:['Hérisson et polyane','Coulage du dallage'],r:['julien','lucas','hugo']},
+ elev:{n:'Élévation des murs',w:3,t:['Murs en blocs béton','Chaînages et linteaux'],r:['mehdi','julien','hugo','nicolas']},
+ plan:{n:'Planchers',w:2,t:['Pose poutrelles et hourdis','Coulage dalle de compression'],r:['nicolas','lucas','antoine']},
+ rec:{n:'Réception gros œuvre',w:1,t:['Contrôle et levée des réserves','PV de réception gros œuvre'],r:['karim','julien']}
+};
+const TPL={collectif:['inst','terr','fond','res','dal','elev','plan','rec'],maison:['inst','terr','fond','res','dal','elev','plan','rec'],agricole:['inst','terr','fond','dal','elev','rec'],dallage:['inst','terr','res','dal','rec']};
+const PAL=['#0a5cff','#e6261f','#00a05a','#ff7a00','#0aa5a5','#c2185b','#6d4c41','#3949ab'];
+const SAL=[
+ {id:'karim',n:'Karim Benali',r:'Chef de chantier',h:['SST','CACES R482']},
+ {id:'julien',n:'Julien Perrin',r:"Chef d'équipe maçon",h:['SST']},
+ {id:'lucas',n:'Lucas Girard',r:'Maçon coffreur',h:['Travail en hauteur']},
+ {id:'mehdi',n:'Mehdi Haddad',r:'Maçon',h:['Travail en hauteur']},
+ {id:'thomas',n:'Thomas Royer',r:"Conducteur d'engins",h:['CACES R482 B1','CACES R482 C1']},
+ {id:'antoine',n:'Antoine Michel',r:'Ferrailleur',h:['SST']},
+ {id:'nicolas',n:'Nicolas Blanc',r:'Grutier',h:['CACES R487']},
+ {id:'seb',n:'Sébastien Faure',r:'Manœuvre',h:[]},
+ {id:'hugo',n:'Hugo Lambert',r:'Apprenti maçon',h:[]}
+];
+const CH=[
+ {id:'c1',n:'Résidence Les Tilleuls',sh:'Les Tilleuls',cl:'SCI Les Tilleuls',v:'Bourg-en-Bresse',ty:'collectif',d:'2026-09-07',f:'2027-04-30',col:'#0a5cff',desc:'12 logements, R+2'},
+ {id:'c2',n:'Extension groupe scolaire',sh:'École Péronnas',cl:'Commune de Péronnas',v:'Péronnas',ty:'collectif',d:'2026-06-01',f:'2027-01-29',col:'#e6261f',desc:'3 classes et un préau'},
+ {id:'c3',n:'Hangar agricole',sh:'Hangar GAEC',cl:'GAEC du Revermont',v:'Ceyzériat',ty:'agricole',d:'2026-11-02',f:'2027-02-26',col:'#00a05a',desc:'Stockage fourrage, 600 m²'},
+ {id:'c4',n:'Dalle parking entrepôt',sh:'Parking Bugey',cl:'Logistique Bugey',v:'Ambérieu-en-Bugey',ty:'dallage',d:'2026-12-01',f:'2027-01-29',col:'#ff7a00',desc:'Dallage 1 800 m²'},
+ {id:'c5',n:'Maison individuelle Martin',sh:'Maison Martin',cl:'M. et Mme Martin',v:'Viriat',ty:'maison',d:'2027-01-11',f:'2027-05-28',col:'#0aa5a5',desc:'Plain-pied 120 m², vide sanitaire'}
+];
+const STL={afaire:'À faire',cours:'En cours',bloque:'Bloqué',fait:'Terminé'}, ST=Object.keys(STL);
+const TYL={collectif:'Bâtiment collectif',maison:'Maison individuelle',agricole:'Bâtiment agricole',dallage:'Dallage industriel'};
+
+function phasesFor(c){const k=TPL[c.ty],tot=k.reduce((s,x)=>s+PH[x].w,0),len=diff(c.d,c.f)+1;let acc=0;
+ return k.map((x,i)=>{const d=add(c.d,Math.round(acc/tot*len));acc+=PH[x].w;const f=i===k.length-1?c.f:add(c.d,Math.round(acc/tot*len)-1);return{id:c.id+'-'+x,ch:c.id,k:x,n:PH[x].n,d,f,o:i}})}
+function tasksFor(c,ci,ph,ref,people){return ph.flatMap(p=>{const m=add(p.d,Math.floor(diff(p.d,p.f)/2));const pool=PH[p.k].r;
+ return PH[p.k].t.map((t,ti)=>{const d=ti?(m<p.f?add(m,1):p.f):p.d,f=ti?p.f:m;
+  const who=people?[...new Set([pool[(ci+ti)%pool.length],pool[(ci+ti+1)%pool.length]])]:[];
+  return{id:p.id+'-'+ti,ch:c.id,ph:p.id,t,d,f,who,st:f<ref?'fait':d<=ref?'cours':'afaire',note:''}})})}
+function seed(){const ph=[],ta=[];CH.forEach((c,i)=>{const p=phasesFor(c);ph.push(...p);ta.push(...tasksFor(c,i,p,REF,true))});
+ const by=id=>ta.filter(t=>t.ch===id);
+ const a=by('c2').filter(t=>t.st==='fait').pop();if(a){a.st='cours';a.note="Reprise d'un voile après contrôle du bureau d'études"}
+ const b=by('c1').find(t=>t.st==='cours');if(b){b.st='bloque';b.note='Attente livraison acier HA12, relance fournisseur en cours'}
+ const c=by('c3').filter(t=>t.st==='fait').pop();if(c){c.st='cours';c.note='Intempéries : 3 jours de pluie'}
+ const d=by('c4').find(t=>t.st==='cours');if(d)d.note='Toupie béton réservée';
+ return{v:1,ch:CH.map(x=>({...x})),ph,ta,sal:SAL.map(s=>({...s,h:[...s.h]}))}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+
+let db=load();const hist=[];
+const ui={sel:null,fch:'',fsa:'',q:'',wk:monday(today),fold:{}};
+const chOf=id=>db.ch.find(c=>c.id===id), salOf=id=>db.sal.find(s=>s.id===id), tOf=id=>db.ta.find(t=>t.id===id);
+const tasksC=id=>db.ta.filter(t=>t.ch===id), phasesC=id=>db.ph.filter(p=>p.ch===id).sort((a,b)=>a.o-b.o);
+const W={fait:1,cours:.5,bloque:.25,afaire:0};
+const prog=ts=>ts.length?Math.round(ts.reduce((s,t)=>s+W[t.st],0)/ts.length*100):0;
+const late=t=>t.st!=='fait'&&t.f<today;
+const occ=(t,day)=>t.d<=day&&(day<=t.f||(t.st==='cours'&&day>=today));
+const ini=n=>String(n||'?').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+function chStatus(c){const ts=tasksC(c.id);if(ts.length&&ts.every(t=>t.st==='fait'))return'Terminé';if(today<c.d)return'Préparation';return'En cours'}
+function phState(p){const ts=db.ta.filter(t=>t.ph===p.id);if(ts.length&&ts.every(t=>t.st==='fait'))return'd';if((p.d<=today&&today<=p.f)||ts.some(t=>t.st==='cours'||t.st==='bloque'))return'c';return''}
+function curPhase(c){const ph=phasesC(c.id);return ph.find(p=>phState(p)==='c')||ph.find(p=>phState(p)!=='d')||ph[ph.length-1]}
+const pill=s=>`<span class="st st-${s}">${STL[s]}</span>`;
+const avs=who=>`<span class="av">${who.map(w=>`<i title="${esc(salOf(w)?.n)}">${esc(ini(salOf(w)?.n))}</i>`).join('')}</span>`;
+
+function mut(fn,msg){hist.push(JSON.stringify(db));if(hist.length>30)hist.shift();fn();save();render();toast(msg,true)}
+function undo(){if(!hist.length)return;db=JSON.parse(hist.pop());save();render();toast('Modification annulée',hist.length>0)}
+let tt;function toast(m,u){const el=$('toast');el.innerHTML=`<span>${esc(m)}</span>${u?'<button class="lnk" data-act="undo">Annuler</button>':''}`;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),5000)}
+
+/* ---------- Vues ---------- */
+function card(c,more){const ts=tasksC(c.id),pr=prog(ts),cp=curPhase(c),lt=ts.filter(late).length;
+ return `<article class="pan card" data-act="open" data-id="${esc(c.id)}" tabindex="0">
+ <div class="ct"><span class="dot" style="background:${esc(c.col)}"></span><h3>${esc(c.n)}</h3><span class="tag">${chStatus(c)}</span></div>
+ <p class="mut sm">${esc(c.cl)} · ${esc(c.v)}</p>
+ <div class="pr"><b>${pr} %</b><div class="bar"><i style="width:${pr}%;background:${esc(c.col)}"></i></div></div>
+ <div class="steps">${phasesC(c.id).map(p=>`<i class="${phState(p)}" title="${esc(p.n)}"></i>`).join('')}</div>
+ <div class="meta"><span>Étape : <b>${esc(cp?.n||'')}</b></span><span>${fr(c.d)} → ${fr(c.f)}</span></div>
+ ${more?`<div class="meta"><span>${ts.length} tâches · ${TYL[c.ty]||''}</span>${lt?`<span class="lt">${lt} en retard</span>`:''}</div>`:''}
+ </article>`}
+
+function vTableau(){
+ const act=db.ch.filter(c=>chStatus(c)==='En cours'), lt=db.ta.filter(late), bl=db.ta.filter(t=>t.st==='bloque');
+ const mob=new Set(db.ta.filter(t=>t.st!=='fait'&&occ(t,today)).flatMap(t=>t.who));
+ const avg=act.length?Math.round(act.reduce((s,c)=>s+prog(tasksC(c.id)),0)/act.length):0;
+ const dt=cap(P(today).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+ const issues=[...new Set([...bl,...lt])].sort((a,b)=>a.f.localeCompare(b.f));
+ const onsite=db.ch.map(c=>({c,w:[...new Set(db.ta.filter(t=>t.ch===c.id&&t.st!=='fait'&&occ(t,today)).flatMap(t=>t.who))]})).filter(x=>x.w.length);
+ return `<section class="wrap head"><div><h1>Tableau de bord</h1><p class="mut">${dt} · ${db.ch.length} chantiers suivis</p></div><div class="hb"><button class="btn" data-act="newt">Nouvelle tâche</button><button class="btn pri" data-act="newch">Nouveau chantier</button></div></section>
+ <section class="wrap kpis">
+  <div class="pan kpi yel"><b>${act.length}</b><span>chantiers en cours sur ${db.ch.length}</span></div>
+  <div class="pan kpi"><b>${avg} %</b><span>avancement moyen des chantiers en cours</span></div>
+  <div class="pan kpi ${lt.length?'red':''}"><b>${lt.length}</b><span>tâches en retard, ${bl.length} bloquée${bl.length>1?'s':''}</span></div>
+  <div class="pan kpi"><b>${mob.size}<small class="mut" style="font-size:24px"> / ${db.sal.length}</small></b><span>compagnons sur chantier aujourd'hui</span></div>
+ </section>
+ <section class="wrap dash">
+  <div class="cards">${db.ch.map(c=>card(c)).join('')}</div>
+  <aside class="pan"><h3>À traiter</h3><div class="alerts">${issues.length?issues.map(t=>{const c=chOf(t.ch);return `<div class="al" data-act="edit" data-id="${esc(t.id)}" tabindex="0"><div>${pill(t.st)} ${late(t)?`<span class="lt sm">${diff(t.f,today)} j de retard</span>`:''}</div><b>${esc(t.t)}</b><span class="sm mut"><span class="dot" style="background:${esc(c?.col)}"></span> ${esc(c?.sh)}${t.note?' · '+esc(t.note):''}</span></div>`}).join(''):'<p class="mut">Rien à signaler.</p>'}</div>
+  <div class="today"><h3>Sur les chantiers aujourd'hui</h3>${onsite.length?onsite.map(x=>`<div><span class="dot" style="background:${esc(x.c.col)}"></span><span><b>${esc(x.c.sh)}</b> · ${x.w.map(w=>esc(salOf(w)?.n.split(' ')[0])).join(', ')}</span></div>`).join(''):'<p class="mut sm">Aucune équipe planifiée.</p>'}</div>
+  <p class="sample" style="margin-top:14px">Données d'exemple fictives.</p></aside>
+ </section>`}
+
+function vChantiers(){return `<section class="wrap head"><div><h1>Chantiers</h1><p class="mut">${db.ch.length} chantiers · cliquez sur un chantier pour voir ses étapes et ses tâches</p></div><button class="btn pri" data-act="newch">Nouveau chantier</button></section>
+ <section class="wrap cards">${db.ch.map(c=>card(c,true)).join('')}</section>`}
+
+function vDetail(c){const ph=phasesC(c.id),ts=tasksC(c.id),pr=prog(ts);
+ return `<section class="wrap head"><div><button class="lnk" data-act="back">← Tous les chantiers</button><h1>${esc(c.n)}</h1><p class="mut">${esc(c.cl)} · ${esc(c.v)} · ${fr(c.d)} → ${fr(c.f)}${c.desc?' · '+esc(c.desc):''}</p></div>
+ <div class="hb"><button class="btn" data-act="delch" data-id="${esc(c.id)}">Supprimer</button><button class="btn pri" data-act="newt" data-ch="${esc(c.id)}">Ajouter une tâche</button></div></section>
+ <section class="wrap"><div class="pan"><div class="pr"><b>${pr} %</b><div class="bar" style="height:12px"><i style="width:${pr}%;background:${esc(c.col)}"></i></div></div>
+ <p class="mut sm" style="margin-top:8px">${ts.filter(t=>t.st==='fait').length} tâches terminées sur ${ts.length} · ${chStatus(c)} · ${TYL[c.ty]||''}</p>
+ <ol class="stepper">${ph.map(p=>{const pp=prog(db.ta.filter(t=>t.ph===p.id));return `<li class="${phState(p)}"><b>${esc(p.n)}</b><small>${fr(p.d)} → ${fr(p.f)}</small><small>${pp} %</small></li>`}).join('')}</ol></div></section>
+ ${ph.map(p=>{const pt=db.ta.filter(t=>t.ph===p.id).sort((a,b)=>a.d.localeCompare(b.d));return `<section class="wrap"><div class="pan ptab"><h3>${esc(p.n)} <span class="mut sm" style="font-family:Barlow;font-weight:500">${fr(p.d)} → ${fr(p.f)}</span></h3>
+ ${pt.length?`<table class="stack"><thead><tr><th>Tâche</th><th>Équipe</th><th>Dates</th><th>Statut</th></tr></thead><tbody>${pt.map(t=>`<tr data-act="edit" data-id="${esc(t.id)}"><td><b>${esc(t.t)}</b>${t.note?`<br><span class="mut sm">${esc(t.note)}</span>`:''}</td><td>${t.who.length?avs(t.who):'<span class="mut sm">À affecter</span>'}</td><td class="${late(t)?'lt':''}">${fr(t.d)} → ${fr(t.f)}</td><td><select class="ssel" data-id="${esc(t.id)}" aria-label="Statut">${ST.map(s=>`<option value="${s}" ${s===t.st?'selected':''}>${STL[s]}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucune tâche.</p>'}
+ </div></section>`}).join('')}`}
+
+function vPlanning(){
+ const s0=db.ch.reduce((m,c)=>c.d<m?c.d:m,'9999-12-31'), e0=db.ch.reduce((m,c)=>c.f>m?c.f:m,'0000-01-01');
+ const a=P(s0);a.setDate(1);const b=P(e0);b.setMonth(b.getMonth()+1,1);const A=S(a),T=diff(A,S(b));
+ const x=s=>Math.max(0,Math.min(100,diff(A,s)/T*100));
+ const ms=[];for(let m=new Date(a);m<b;m.setMonth(m.getMonth()+1)){const s=S(m);ms.push({x:x(s),l:m.toLocaleDateString('fr-FR',{month:'short'})+(m.getMonth()===0||!ms.length?' '+m.getFullYear():'')})}
+ const bar=(d,f,col,pp,main,id)=>`<div class="gb${main?' main':''}" ${main?`data-act="open" data-id="${esc(id)}"`:''} style="left:${x(d)}%;width:${Math.max(.5,x(add(f,1))-x(d))}%;background:color-mix(in srgb,${col} 28%,transparent)" title="${fr(d)} → ${fr(f)} · ${pp} %"><i style="width:${pp}%;background:${col}"></i></div>`;
+ const rows=db.ch.map(c=>{const open=!ui.fold[c.id],col=esc(c.col);
+  return `<div class="gr gc"><button class="gl" data-act="fold" data-id="${esc(c.id)}" aria-expanded="${open}"><span class="car">${open?'▾':'▸'}</span><span class="dot" style="background:${col}"></span><b>${esc(c.sh)}</b></button><div class="gt">${bar(c.d,c.f,col,prog(tasksC(c.id)),true,c.id)}</div></div>`+
+  (open?phasesC(c.id).map(p=>`<div class="gr"><span class="gl sub">${esc(p.n)}</span><div class="gt">${bar(p.d,p.f,col,prog(db.ta.filter(t=>t.ph===p.id)))}</div></div>`).join(''):'')}).join('');
+ const nx=x(today),tin=today>=A&&today<S(b);
+ const days=[0,1,2,3,4].map(i=>add(ui.wk,i));
+ let conf=0;
+ const wrows=db.sal.map(s=>`<tr><td><b>${esc(s.n)}</b><br><span class="mut sm">${esc(s.r)}</span></td>${days.map(d=>{const chs=[...new Set(db.ta.filter(t=>t.who.includes(s.id)&&occ(t,d)).map(t=>t.ch))];if(chs.length>1)conf++;
+  return `<td class="${chs.length>1?'conf':''} ${d===today?'tdy':''}"><div class="cell">${chs.map(id=>{const c=chOf(id);return `<span class="chip" style="--c:${esc(c.col)}">${esc(c.sh)}</span>`}).join('')||'<span class="mut sm">Disponible</span>'}</div></td>`}).join('')}</tr>`).join('');
+ const wl=`Semaine du ${P(days[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} au ${P(days[4]).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}`;
+ return `<section class="wrap head"><div><h1>Planning</h1><p class="mut">Étapes de tous les chantiers, de ${fr(A)} à ${fr(e0)}. La partie foncée de chaque barre montre l'avancement.</p></div></section>
+ <section class="wrap"><div class="pan scroll"><div class="gantt">
+  <div class="gr"><span></span><div class="gm">${ms.map(m=>`<span style="left:${m.x}%">${m.l}</span>`).join('')}</div></div>
+  <div style="position:relative">${rows}${tin?`<div class="now" style="left:calc(200px + (100% - 200px) * ${nx/100})"><span>Aujourd'hui</span></div>`:''}</div>
+ </div></div></section>
+ <section class="wrap head"><div><h2>Planning des équipes</h2><p class="mut">${wl}${conf?` · <span class="lt">${conf} conflit${conf>1?'s':''} d'affectation (salarié sur deux chantiers le même jour)</span>`:''}</p></div>
+ <div class="wnav"><button class="btn" data-act="wk" data-n="-1" aria-label="Semaine précédente">←</button><button class="btn" data-act="wk" data-n="0">Cette semaine</button><button class="btn" data-act="wk" data-n="1" aria-label="Semaine suivante">→</button></div></section>
+ <section class="wrap"><div class="pan scroll"><table class="wk"><thead><tr><th>Salarié</th>${days.map(d=>`<th class="${d===today?'tdy':''}">${cap(P(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}))}</th>`).join('')}</tr></thead><tbody>${wrows}</tbody></table></div></section>`}
+
+function vTaches(){return `<section class="wrap head"><div><h1>Tâches</h1><p class="mut">Glissez une carte d'une colonne à l'autre pour changer son statut. Cliquez pour la modifier.</p></div><button class="btn pri" data-act="newt">Nouvelle tâche</button></section>
+ <section class="wrap filters">
+  <label>Chantier<select id="q-ch"><option value="">Tous les chantiers</option>${db.ch.map(c=>`<option value="${esc(c.id)}" ${ui.fch===c.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>
+  <label>Salarié<select id="q-sa"><option value="">Tous les salariés</option>${db.sal.map(s=>`<option value="${esc(s.id)}" ${ui.fsa===s.id?'selected':''}>${esc(s.n)}</option>`).join('')}</select></label>
+  <label>Recherche<input id="q-s" type="search" placeholder="Ex. coulage" value="${esc(ui.q)}" autocomplete="off"></label>
+ </section>
+ <section class="wrap scroll"><div class="kb" id="kb"></div></section>`}
+function tcard(t){const c=chOf(t.ch),p=db.ph.find(x=>x.id===t.ph),l=late(t);
+ return `<article class="tk${l?' late':''}" draggable="true" data-act="edit" data-id="${esc(t.id)}" tabindex="0">
+ <div class="tkc"><span class="dot" style="background:${esc(c?.col)}"></span>${esc(c?.sh)}<span class="mut" style="font-weight:500">· ${esc(p?.n||'')}</span></div>
+ <b>${esc(t.t)}</b>
+ <div class="tkf"><span class="${l?'lt':'mut'}">${fr(t.d)} → ${fr(t.f)}${l?' · en retard':''}</span>${t.who.length?avs(t.who):'<span class="mut">À affecter</span>'}</div>
+ ${t.note?`<small class="note">${esc(t.note)}</small>`:''}</article>`}
+function drawBoard(){const kb=$('kb');if(!kb)return;const q=ui.q.trim().toLowerCase();
+ const ts=db.ta.filter(t=>(!ui.fch||t.ch===ui.fch)&&(!ui.fsa||t.who.includes(ui.fsa))&&(!q||t.t.toLowerCase().includes(q)));
+ kb.innerHTML=ST.map(s=>{let l=ts.filter(t=>t.st===s).sort((a,b)=>s==='fait'?b.f.localeCompare(a.f):a.d.localeCompare(b.d));const n=l.length,more=s==='fait'&&n>10?n-10:0;if(more)l=l.slice(0,10);
+  return `<div class="col"><h3>${pill(s)}<span class="mut sm" style="font-family:Barlow">${n}</span></h3><div class="drop" data-st="${s}">${l.map(tcard).join('')}${more?`<p class="more">et ${more} autres tâches terminées</p>`:''}</div></div>`}).join('')}
+
+function vEquipe(){const wk=[0,1,2,3,4].map(i=>add(monday(today),i));
+ return `<section class="wrap head"><div><h1>Équipe</h1><p class="mut">${db.sal.length} compagnons · occupation de la semaine en cours</p></div></section>
+ <section class="wrap team">${db.sal.map(s=>{const mine=db.ta.filter(t=>t.who.includes(s.id));const act=mine.filter(t=>t.st==='cours'||t.st==='bloque');const busy=wk.filter(d=>mine.some(t=>occ(t,d))).length;const chs=[...new Set(act.map(t=>t.ch))];
+ return `<article class="pan sal"><div class="sh"><span class="avb">${esc(ini(s.n))}</span><div><h3>${esc(s.n)}</h3><p class="mut sm">${esc(s.r)}</p></div></div>
+ <div class="hab">${s.h.map(h=>`<span class="chip">${esc(h)}</span>`).join('')||'<span class="mut sm">Aucune habilitation</span>'}</div>
+ <div><p class="sm" style="margin-bottom:6px">Occupé <b>${busy} jour${busy>1?'s':''} sur 5</b> cette semaine</p><div class="bar"><i style="width:${busy*20}%;background:${busy>=5?'var(--red)':'var(--ink)'}"></i></div></div>
+ <div class="hab">${chs.map(id=>{const c=chOf(id);return `<span class="chip" style="--c:${esc(c.col)}">${esc(c.sh)}</span>`}).join('')||'<span class="mut sm">Aucune tâche en cours</span>'}</div>
+ <button class="lnk" style="justify-self:start" data-act="fsal" data-id="${esc(s.id)}">Voir ses ${mine.length} tâches →</button></article>`}).join('')}</section>`}
+
+/* ---------- Routage ---------- */
+const ROUTES=[['tableau','Tableau de bord'],['chantiers','Chantiers'],['planning','Planning'],['taches','Tâches'],['equipe','Équipe']];
+const VIEWS={tableau:vTableau,planning:vPlanning,taches:vTaches,equipe:vEquipe};
+const route=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'tableau'};
+function render(){const r=route();$('nav').innerHTML=ROUTES.map(([k,l])=>`<a href="#${k}" class="${k===r?'on':''}" ${k===r?'aria-current="page"':''}>${l}</a>`).join('');
+ let c=null;if(r==='chantiers'&&ui.sel)c=chOf(ui.sel);
+ $('view').innerHTML=r==='chantiers'?(c?vDetail(c):vChantiers()):VIEWS[r]();
+ if(r==='taches')drawBoard()}
+function openCh(id){ui.sel=id;if(route()!=='chantiers')location.hash='#chantiers';else render();scrollTo(0,0)}
+
+/* ---------- Formulaires ---------- */
+let cur=null;
+function fillPh(ch,sel){const ph=phasesC(ch);$('f-ph').innerHTML=ph.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('');const cp=chOf(ch)&&curPhase(chOf(ch));$('f-ph').value=sel||(cp?cp.id:'')}
+function editT(id,ch){if(!db.ch.length)return toast("Créez d'abord un chantier");cur=id;const t=id?tOf(id):{t:'',ch:ch||ui.sel||ui.fch||db.ch[0].id,ph:'',d:today,f:add(today,4),st:'afaire',who:[],note:''};if(!t)return;
+ $('dtt').textContent=id?'Modifier la tâche':'Nouvelle tâche';$('f-t').value=t.t;
+ $('f-ch').innerHTML=db.ch.map(c=>`<option value="${esc(c.id)}">${esc(c.n)}</option>`).join('');$('f-ch').value=t.ch;fillPh(t.ch,t.ph);
+ $('f-d').value=t.d;$('f-f').value=t.f;$('f-st').innerHTML=ST.map(s=>`<option value="${s}">${STL[s]}</option>`).join('');$('f-st').value=t.st;
+ $('f-who').innerHTML=db.sal.map(s=>`<label class="ck"><input type="checkbox" value="${esc(s.id)}" ${t.who.includes(s.id)?'checked':''}><span>${esc(s.n)}<small>${esc(s.r)}</small></span></label>`).join('');
+ $('f-note').value=t.note||'';$('f-del').hidden=!id;$('f-err').textContent='';$('dt').showModal()}
+$('ft').addEventListener('submit',e=>{e.preventDefault();
+ const v={t:$('f-t').value.trim(),ch:$('f-ch').value,ph:$('f-ph').value,d:$('f-d').value,f:$('f-f').value,st:$('f-st').value,who:[...$('f-who').querySelectorAll('input:checked')].map(i=>i.value),note:$('f-note').value.trim()};
+ if(!v.t||!v.d||!v.f){$('f-err').textContent="Renseignez l'intitulé et les deux dates.";return}
+ if(v.f<v.d){$('f-err').textContent='La date de fin précède la date de début.';return}
+ const id=cur;mut(()=>{if(id)Object.assign(tOf(id),v);else db.ta.push({id:'t'+Date.now().toString(36),...v})},id?'Tâche modifiée':'Tâche créée');$('dt').close()});
+$('f-del').addEventListener('click',()=>{const id=cur;mut(()=>{db.ta=db.ta.filter(t=>t.id!==id)},'Tâche supprimée');$('dt').close()});
+function newCh(){['c-n','c-cl','c-v','c-desc'].forEach(i=>$(i).value='');$('c-ty').value='collectif';$('c-d').value=today;$('c-f').value=add(today,120);$('c-err').textContent='';$('dc').showModal()}
+$('fc').addEventListener('submit',e=>{e.preventDefault();const n=$('c-n').value.trim(),d=$('c-d').value,f=$('c-f').value;
+ if(!n||!d||!f){$('c-err').textContent='Renseignez le nom et les dates.';return}
+ if(diff(d,f)<14){$('c-err').textContent='Le chantier doit durer au moins deux semaines.';return}
+ const used=new Set(db.ch.map(c=>c.col));const c={id:'c'+Date.now().toString(36),n,sh:n.length>18?n.slice(0,17)+'…':n,cl:$('c-cl').value.trim()||'Client à préciser',v:$('c-v').value.trim()||'Commune à préciser',ty:$('c-ty').value,d,f,desc:$('c-desc').value.trim(),col:PAL.find(p=>!used.has(p))||PAL[db.ch.length%PAL.length]};
+ mut(()=>{const p=phasesFor(c);db.ch.push(c);db.ph.push(...p);db.ta.push(...tasksFor(c,0,p,today,false))},'Chantier créé avec ses étapes types');$('dc').close();openCh(c.id)});
+
+/* ---------- Événements ---------- */
+const ACT={open:el=>openCh(el.dataset.id),back:()=>{ui.sel=null;render()},edit:el=>editT(el.dataset.id),newt:el=>editT(null,el.dataset.ch),newch:newCh,
+ delch:el=>{const id=el.dataset.id;ui.sel=null;mut(()=>{db.ch=db.ch.filter(c=>c.id!==id);db.ph=db.ph.filter(p=>p.ch!==id);db.ta=db.ta.filter(t=>t.ch!==id)},'Chantier supprimé')},
+ fsal:el=>{ui.fsa=el.dataset.id;ui.fch='';ui.q='';location.hash='#taches'},fold:el=>{ui.fold[el.dataset.id]=!ui.fold[el.dataset.id];render()},
+ wk:el=>{const n=+el.dataset.n;ui.wk=n?add(ui.wk,n*7):monday(today);render()},reset:()=>{ui.sel=null;mut(()=>{db=seed()},"Données d'exemple restaurées")},undo};
+document.addEventListener('click',e=>{if(e.target.closest('select'))return;const cl=e.target.closest('[data-close]');if(cl){cl.closest('dialog').close();return}
+ const el=e.target.closest('[data-act]');if(el&&ACT[el.dataset.act])ACT[el.dataset.act](el)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-act][tabindex]')){e.preventDefault();e.target.click()}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.matches('.ssel')){const id=t.dataset.id,v=t.value;mut(()=>{tOf(id).st=v},'Statut mis à jour')}
+ else if(t.id==='q-ch'){ui.fch=t.value;drawBoard()} else if(t.id==='q-sa'){ui.fsa=t.value;drawBoard()} else if(t.id==='f-ch')fillPh(t.value)});
+document.addEventListener('input',e=>{if(e.target.id==='q-s'){ui.q=e.target.value;drawBoard()}});
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.tk');if(c){e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move';c.classList.add('drag')}});
+document.addEventListener('dragend',e=>{e.target.classList?.remove('drag')});
+document.addEventListener('dragover',e=>{const z=e.target.closest?.('.drop');if(z){e.preventDefault();z.classList.add('ov')}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest?.('.drop');if(z&&!z.contains(e.relatedTarget))z.classList.remove('ov')});
+document.addEventListener('drop',e=>{const z=e.target.closest?.('.drop');if(!z)return;e.preventDefault();z.classList.remove('ov');const id=e.dataTransfer.getData('text/plain'),t=tOf(id),s=z.dataset.st;
+ if(t&&t.st!==s)mut(()=>{tOf(id).st=s},`« ${t.t} » : ${STL[s]}`)});
+addEventListener('hashchange',()=>{if(route()!=='chantiers')ui.sel=null;render();scrollTo(0,0)});
+addEventListener('claude:export',e=>e.detail.setRows('#view',db.ta.map(t=>({Chantier:chOf(t.ch)?.n||'',Étape:db.ph.find(p=>p.id===t.ph)?.n||'',Tâche:t.t,Salariés:t.who.map(w=>salOf(w)?.n).join(', '),Début:t.d,Fin:t.f,Statut:STL[t.st],Note:t.note}))));
+render();
+}
+</script>
+</body>
+</html>
