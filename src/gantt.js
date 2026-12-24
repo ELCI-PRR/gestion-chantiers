@@ -23,6 +23,7 @@ export function gantt({ chantier, lots, phases, taches, liens, reference, mauvai
   for (let m = debutMois(A); m < B; m = debutMois(m, 1)) mois.push(m < A ? A : m);
   const parId = new Map(datees.map((t) => [t.id, t]));
   const auj = aujourdhui();
+  const large = (s) => /[\u0370-\u04ff]/.test(s);   // lettres grecques et russes, plus larges
   const coupe = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
   return h`<svg class="gsv" viewBox="0 0 ${GW} ${H}" data-jour="${(GW - LW - 12) / T}" role="img" aria-label="Diagramme de Gantt du chantier ${chantier.nom}">
     <defs><marker id="fl" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L6 3L0 6z" fill="var(--mut)"/></marker><marker id="flr" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L6 3L0 6z" fill="var(--red)"/></marker></defs>
@@ -30,7 +31,7 @@ export function gantt({ chantier, lots, phases, taches, liens, reference, mauvai
     ${lignes.map((r, i) => {
     if (r.titre) return h`<rect x="0" y="${TOP + i * RH + 3}" width="${GW}" height="${RH - 6}" fill="var(--soft)" rx="4"/><text x="8" y="${y(i) + 4}" font-size="13" font-weight="700">${r.titre}</text>`;
     const { t, p } = r, x0 = x(t.date_debut_prevue), w = Math.max(4, x(plus(t.date_fin_prevue, 1)) - x0), rf = reference.get(t.id), ret = enRetard(t);
-    return h`<text x="10" y="${y(i) + 4}" font-size="12.5"><tspan class="m">${coupe(p.libelle, 15)} · </tspan>${coupe(t.libelle, 26)}</text>
+    return h`<text x="10" y="${y(i) + 4}" font-size="12.5"><tspan class="m">${coupe(p.libelle, large(p.libelle) ? 12 : 15)} · </tspan>${coupe(t.libelle, large(t.libelle) ? 21 : 26)}</text>
       ${rf ? h`<rect x="${x(rf.date_debut)}" y="${y(i) + 9}" width="${Math.max(3, x(plus(rf.date_fin, 1)) - x(rf.date_debut))}" height="3" rx="1.5" fill="var(--mut)"/>` : ''}
       <g class="poignee" data-tache="${t.id}" tabindex="0" role="link" aria-label="${t.libelle}"><rect x="${x0}" y="${y(i) - 8}" width="${w}" height="16" rx="3" fill="color-mix(in srgb,${col} 25%,transparent)" ${ret ? h`stroke="var(--red)" stroke-width="2"` : ''}/><rect x="${x0}" y="${y(i) - 8}" width="${w * t.avancement_pct / 100}" height="16" rx="3" fill="${col}"/><title>${t.libelle} · ${court(t.date_debut_prevue)} → ${court(t.date_fin_prevue)} · ${STATUTS_TACHE[t.statut]}${ret ? tr(' · en retard') : ''}</title></g>`;
   })}
